@@ -87,11 +87,7 @@ const PatientBillings: React.FC = () => {
 
   const scrollRef = useRef<HTMLDivElement>(null);
 
-  const handlePageChange = (newPage: number) => {
-    setPage(newPage);
-    scrollRef.current?.scrollTo(0, 0);
-  };
-
+  const handlePageChange = (newPage: number) => setPage(newPage);
   const handlePageSizeChange = (newPageSize: number) => {
     setPageSize(newPageSize);
     scrollRef.current?.scrollTo(0, 0);
@@ -118,6 +114,8 @@ const PatientBillings: React.FC = () => {
   const summary = data?.data?.summary;
 
   const patientBillingsLoading = isLoading || isFetching;
+
+  console.log('Analytics Billings', patientBillingsData);
 
   const handleOpen = (payments: any[], billId: string) => {
     setSelectedPayments(payments);
@@ -170,6 +168,7 @@ const PatientBillings: React.FC = () => {
             endDate: endDateUTC?.toISOString(),
           },
           filters: {
+            allData: true, // <-- Add this line
             status: selectedStatus === 'All' ? undefined : selectedStatus,
             searchQuery,
             paymentMethod:
@@ -181,14 +180,35 @@ const PatientBillings: React.FC = () => {
         break;
 
       case 'allData':
-        action = 'all data';
-        params = { allData: 'true' };
+        // action = 'all data';
+        // params = generateQueryParams({
+        //   filters: {
+        //     allData: true, // Pass allData as part of filters
+        //     status: selectedStatus === 'All' ? undefined : selectedStatus,
+        //     searchQuery: searchQuery || undefined, // Avoid empty strings
+        //     paymentMethod:
+        //       selectedMethod === 'All' ? undefined : selectedMethod,
+        //     billType: selectedBillType === 'All' ? undefined : selectedBillType,
+        //   },
+        //   dateRange: {
+        //     startDate: startDateUTC?.toISOString(),
+        //     endDate: endDateUTC?.toISOString(),
+        //   },
+        // });
+        params = generateQueryParams({
+          filters: {
+            allData: true, // only flag needed — other filters must be omitted
+          },
+        });
         filename = `patient_billings_all-${date}.csv`;
         break;
 
       default:
         throw new Error('Invalid download type');
     }
+
+    // console.log('Download Action:', action);
+    // console.log('Query Parameters:', params);
 
     await downloadFileWithToast({
       endpoint: 'analytics/billings/patient-billings/download',
@@ -209,11 +229,12 @@ const PatientBillings: React.FC = () => {
       valueFormatter: params =>
         new Date(params.value).toLocaleDateString('en-IN'),
     },
-    { field: 'billingId', headerName: 'Bill No.', flex: 0.5 },
+    { field: 'billingId', headerName: 'Bill No.', flex: 1 },
     { field: 'caseId', headerName: 'Case ID', flex: 0.5 },
     { field: 'patientCode', headerName: 'Patient ID', flex: 0.75 },
     { field: 'patientName', headerName: 'Patient Name', flex: 1 },
     { field: 'billType', headerName: 'Service', flex: 1 },
+
     {
       field: 'tax',
       headerName: 'Tax',
@@ -355,12 +376,11 @@ const PatientBillings: React.FC = () => {
         page={page}
         pageSize={pageSize}
         totalRows={patientBillingsPagination?.totalDocs || 0}
-        onPageChange={handlePageChange}
-        onPageSizeChange={handlePageSizeChange}
         loading={patientBillingsLoading}
         sx={{ height: '100%' }}
-        enablePagination={pageSize !== -1} // Disable pagination when "All" is selected
-        extendedPageSizeOptions={[25, 50, 100, { label: 'All', value: -1 }]} // Add the "All" option
+        enablePagination={true}
+        onPageChange={handlePageChange}
+        onPageSizeChange={handlePageSizeChange}
       />
 
       {/* Payments Modal */}

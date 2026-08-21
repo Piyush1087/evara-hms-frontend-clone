@@ -12,8 +12,7 @@ import {
 import { useSelector } from 'react-redux';
 import { RootState } from '../../../../app/store';
 import AddTreatmentAdvice from './AddTreatmentAdvice';
-import { useGetDoctorsQuery } from '../../../../services/doctorsApi';
-import { CircularProgress, Tooltip } from '@mui/material';
+import { Tooltip } from '@mui/material';
 
 import {
   useGetTreatmentAdvicesQuery,
@@ -22,8 +21,11 @@ import {
 import DeleteConfirmationModal from '../../../../components/DeleteConfirmationModal/DeleteConfirmationModal';
 import { useToast } from '../../../../context/ToastContext';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Visibility } from '@mui/icons-material';
+import { Edit, Visibility } from '@mui/icons-material';
 import ViewTreatmentAdvice from './ViewTreatmentAdvice';
+import RoleGuard from '../../../../components/RoleGuard/RoleGuard';
+import { EUserRole } from '../../../../types/masterDashboard/global';
+import EditTreatmentAdvice from './EditTreatmentAdvice';
 
 const TreatmentAdvice: React.FC = () => {
   const { id, itemId } = useParams<{ id: string; itemId?: string }>();
@@ -37,17 +39,9 @@ const TreatmentAdvice: React.FC = () => {
   const [page, setPage] = useState<number>(1);
   const [pageSize, setPageSize] = useState<number>(25);
 
-  // Get doctors
-  const {
-    data: DoctorsData,
-    isLoading: DoctorsLoading,
-    isFetching: DoctorFetching,
-  } = useGetDoctorsQuery({});
-  const doctors = DoctorsData?.data?.records || [];
-
-  console.log('Doctor Data', doctors);
-
-  console.log('Patient Code', patient?.patientId);
+  const [isEditModalOpen, setIsEditModalOpen] = useState<boolean>(false);
+  const [selectedEditTreatmentAdvice, setSelectedEditTreatmentAdvice] =
+    useState<any | null>(null);
 
   // Get patient treatment advice
   const {
@@ -68,11 +62,6 @@ const TreatmentAdvice: React.FC = () => {
     },
   );
 
-  console.log('Filters being applied:', {
-    patientCode: patient?.patientId,
-  });
-  console.log('Fetched Treatment Advices Data:', treatmentAdvicesData);
-
   const patientTreatmentAdvices = treatmentAdvicesData?.data?.records || [];
   const patientTreatmentAdvicesPagination =
     treatmentAdvicesData?.data?.pagination;
@@ -82,8 +71,6 @@ const TreatmentAdvice: React.FC = () => {
   // Delete treatment advice
   const [deleteTreatmentAdvice, { isLoading: deletingTreatmentAdvice }] =
     useDeleteTreatmentAdviceMutation();
-
-  const loading = DoctorsLoading || DoctorFetching;
 
   // State variables for controlling various dialogs
   const [addTreatmentAdviceOpen, setAddTreatmentAdviceOpen] =
@@ -107,6 +94,16 @@ const TreatmentAdvice: React.FC = () => {
   const closeViewModal = () => {
     setSelectedTreatmentAdvice(null);
     setIsViewModalOpen(false);
+  };
+
+  const handleEditClick = (row: any) => {
+    setSelectedEditTreatmentAdvice(row);
+    setIsEditModalOpen(true);
+  };
+
+  const closeEditModal = () => {
+    setSelectedEditTreatmentAdvice(null);
+    setIsEditModalOpen(false);
   };
 
   // Columns configuration for the data grid
@@ -145,6 +142,13 @@ const TreatmentAdvice: React.FC = () => {
               icon={<Visibility />}
               label="View"
               onClick={() => handleViewClick(params.row)}
+            />
+          </Tooltip>,
+          <Tooltip title="Edit">
+            <GridActionsCellItem
+              icon={<Edit />}
+              label="Edit"
+              onClick={() => handleEditClick(params.row)}
             />
           </Tooltip>,
         ];
@@ -212,16 +216,24 @@ const TreatmentAdvice: React.FC = () => {
             Remove Filter
           </Button>
         )}
-        <Button
-          startIcon={
-            loading ? <CircularProgress size={16} color="secondary" /> : <Add />
-          }
-          variant="contained"
-          color="primary"
-          onClick={() => setAddTreatmentAdviceOpen(true)}
+        <RoleGuard
+          allowedRoles={[
+            EUserRole.Doctor,
+            EUserRole.Nurse,
+            EUserRole.Admin,
+            EUserRole.CenterManager,
+            EUserRole.Embryologist,
+          ]}
         >
-          Treatment Advice
-        </Button>
+          <Button
+            startIcon={<Add />}
+            variant="contained"
+            color="primary"
+            onClick={() => setAddTreatmentAdviceOpen(true)}
+          >
+            Treatment Advice
+          </Button>
+        </RoleGuard>
       </Box>
       <CustomDataGrid
         autoHeight={true}
@@ -254,6 +266,14 @@ const TreatmentAdvice: React.FC = () => {
           open={isViewModalOpen}
           onClose={closeViewModal}
           treatmentAdvice={selectedTreatmentAdvice}
+        />
+      )}
+
+      {isEditModalOpen && selectedEditTreatmentAdvice && (
+        <EditTreatmentAdvice
+          open={isEditModalOpen}
+          onClose={closeEditModal}
+          treatmentAdvice={selectedEditTreatmentAdvice}
         />
       )}
     </Box>

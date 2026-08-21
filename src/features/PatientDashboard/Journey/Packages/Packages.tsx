@@ -17,9 +17,10 @@ import {
   useDeletePackageMutation,
   useGetPackagesQuery,
 } from '../../../../services/patientDashboardService/packageApi';
-import { useGetDoctorsQuery } from '../../../../services/doctorsApi';
 import DeleteConfirmationModal from '../../../../components/DeleteConfirmationModal/DeleteConfirmationModal';
 import { useToast } from '../../../../context/ToastContext';
+import RoleGuard from '../../../../components/RoleGuard/RoleGuard';
+import { EUserRole } from '../../../../types/masterDashboard/global';
 
 const Packages: React.FC = () => {
   const { showPromiseToast } = useToast();
@@ -33,14 +34,6 @@ const Packages: React.FC = () => {
     name: string;
     status: boolean;
   }>({ id: '', name: '', status: false });
-
-  // Get doctors
-  const {
-    data: DoctorsData,
-    isLoading: DoctorsLoading,
-    isFetching: DoctorFetching,
-  } = useGetDoctorsQuery({});
-  const doctors = DoctorsData?.data?.records || [];
 
   // Get master packages
   const {
@@ -91,11 +84,7 @@ const Packages: React.FC = () => {
   const [deletePackage, { isLoading: deletingPackage }] =
     useDeletePackageMutation();
 
-  const loading =
-    MasterPackagesLoading ||
-    MasterPackageFetching ||
-    DoctorsLoading ||
-    DoctorFetching;
+  const loading = MasterPackagesLoading || MasterPackageFetching;
 
   const columns: GridColDef[] = [
     {
@@ -187,15 +176,25 @@ const Packages: React.FC = () => {
         alignItems="center"
         mb={3}
       >
-        <Button
-          startIcon={<Add />}
-          variant="contained"
-          color="primary"
-          onClick={() => setAddPackageOpen(true)}
-          disabled={loading}
+        <RoleGuard
+          allowedRoles={[
+            EUserRole.Doctor,
+            EUserRole.Nurse,
+            EUserRole.Admin,
+            EUserRole.CenterManager,
+            EUserRole.Embryologist,
+          ]}
         >
-          Add Package
-        </Button>
+          <Button
+            startIcon={<Add />}
+            variant="contained"
+            color="primary"
+            onClick={() => setAddPackageOpen(true)}
+            disabled={loading}
+          >
+            Add Package
+          </Button>
+        </RoleGuard>
       </Box>
       <CustomDataGrid
         autoHeight={true}
@@ -214,7 +213,6 @@ const Packages: React.FC = () => {
       {addPackageOpen && (
         <AddPackage
           masterPackages={masterPackages as any}
-          doctors={doctors}
           onClose={closeForm}
           open={addPackageOpen}
         />

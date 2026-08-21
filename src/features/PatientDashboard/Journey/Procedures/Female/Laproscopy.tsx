@@ -17,7 +17,6 @@ import {
   useEditProcedureMutation,
   useGetProcedureByIdQuery,
 } from '../../../../../services/patientDashboardService/procedureApi';
-import { IDoctor } from '../../../../../types/doctor';
 import {
   IEditProcedureForm,
   IEditProcedurePayload,
@@ -30,6 +29,7 @@ import { closeEditProcedure } from '../procedureSlice';
 import CustomDatePicker from '../../../../../components/CustomDatePicker/CustomDatePicker';
 import FileUploadButton from '../../../../../components/FileUploadAndPreview/FileUploadButton';
 import { EBuckets, EDocumentTypes } from '../../../../../types/global';
+import FileList from '../../../../../components/FileList/FileList';
 
 const renderSkeletonLoader = () => {
   return (
@@ -74,11 +74,7 @@ const renderSkeletonLoader = () => {
   );
 };
 
-interface LaparoscopyProps {
-  doctors: IDoctor[];
-}
-
-const Laparoscopy: React.FC<LaparoscopyProps> = () => {
+const Laparoscopy: React.FC = () => {
   const dispatch = useDispatch();
   const { showPromiseToast } = useToast();
 
@@ -101,7 +97,19 @@ const Laparoscopy: React.FC<LaparoscopyProps> = () => {
 
   const patient = useSelector((state: RootState) => state.patients.patient);
 
-  const [fileUploadedUrl, setFileUploadedUrl] = React.useState<string[]>(['']);
+  // const [fileUploadedUrl, setFileUploadedUrl] = React.useState<string[]>(['']);
+
+  const [fileUploadedUrl, setFileUploadedUrl] = React.useState<string[]>(() => {
+    // Initialize with an empty array by default
+    let initialUrl: string[] = [];
+
+    // Check if the file upload URL is present in the investigation details
+    if (procedure?.result?.files) {
+      initialUrl = procedure.result.files.flat();
+    }
+
+    return initialUrl;
+  });
 
   const date = new Date(procedure?.date || new Date()).toLocaleDateString();
   const doctor =
@@ -342,7 +350,7 @@ const Laparoscopy: React.FC<LaparoscopyProps> = () => {
 
         <Grid container pl={2}>
           <Typography variant="subtitle1" sx={{ mt: 2, mb: 2 }}>
-            Upload Images & Description
+            Upload Report
           </Typography>
           <Grid container spacing={2} marginBottom={2}>
             <Grid item xs={12}>
@@ -357,6 +365,17 @@ const Laparoscopy: React.FC<LaparoscopyProps> = () => {
                     bucket={EBuckets.UserReports}
                     documentType={EDocumentTypes.Procedure}
                     user={patient?._id}
+                    reportId={openEditDialog.id}
+                  />
+                )}
+              </Grid>
+              <Grid item xs={12}>
+                {fileUploadedUrl.length > 0 && (
+                  <FileList
+                    files={fileUploadedUrl}
+                    title="Uploaded Files"
+                    bucket={EBuckets.UserReports}
+                    documentType={EDocumentTypes.Procedure}
                     reportId={openEditDialog.id}
                   />
                 )}

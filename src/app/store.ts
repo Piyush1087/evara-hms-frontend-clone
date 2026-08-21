@@ -84,82 +84,16 @@ import { refundReportsApi } from '../services/analyticsDashboardService/billings
 
 import { revenueBreakupApi } from '../services/analyticsDashboardService/billings/revenueBreakupApi';
 import { treatmentTestingApi } from '../services/analyticsDashboardService/treatment&testing/treatmentTestingApi';
+import { analyticsPatientPaymentsApi } from '../services/analyticsDashboardService/billings/analyticsPatientPaymentsApi';
+import { b2cReportsApi } from '../services/analyticsDashboardService/billings/b2cReportApi';
+import { hsnReportsApi } from '../services/analyticsDashboardService/billings/hsnReportApi';
+import { stockValuesApi } from '../services/pharmacyDashboardService/stockValuesApi';
+import { patientListApi } from '../services/masterDashboardService/local/patientListApi';
 
 const persistConfig = {
   key: 'root',
   storage,
-  blacklist: [
-    patientsApi.reducerPath,
-    donorApi.reducerPath,
-    doctorsApi.reducerPath,
-    appointmentsApi.reducerPath,
-    investigationApi.reducerPath,
-    serviceApi.reducerPath,
-    procedureApi.reducerPath,
-    cryoPreservationApi.reducerPath,
-    treatmentCycleApi.reducerPath,
-    taxBracketApi.reducerPath,
-    drugLocationApi.reducerPath,
-    drugVendorApi.reducerPath,
-    drugManufacturerApi.reducerPath,
-    drugCategoryApi.reducerPath,
-    drugTypeApi.reducerPath,
-    drugItemApi.reducerPath,
-    purchaseOrderApi.reducerPath,
-    stocksApi.reducerPath,
-    internalOrderApi.reducerPath,
-    patientHistoryApi.reducerPath,
-    billingApi.reducerPath,
-    estimationApi.reducerPath,
-    patientPharmacyApi.reducerPath,
-    serviceApi.reducerPath,
-    masterCryoPreservationApi.reducerPath,
-    masterServicesApi.reducerPath,
-    masterTreatmentCycleApi.reducerPath,
-    masterProceduresApi.reducerPath,
-    serviceCyclesConsumablesApi.reducerPath,
-    serviceCyclesStagesApi.reducerPath,
-    authApi.reducerPath,
-    globalUserApi.reducerPath,
-    globalBranchApi.reducerPath,
-    appointmentReasonsApi.reducerPath,
-    appointmentSourcesApi.reducerPath,
-    patientSourcesApi.reducerPath,
-    patientIdTypesApi.reducerPath,
-    referralDoctorsApi.reducerPath,
-    notesObservationsApi.reducerPath,
-    notesTreatmentAdvicesApi.reducerPath,
-    consentsApi.reducerPath,
-    fileApi.reducerPath,
-    notesApi.reducerPath,
-    homeApi.reducerPath,
-    patientReportsApi.reducerPath,
-    invoiceApi.reducerPath,
-    analyticsPatientBillingsApi.reducerPath,
-    patientTimelineApi.reducerPath,
-    internalConsumptionApi.reducerPath,
-    treatmentAdviceApi.reducerPath,
-    masterPackagesApi.reducerPath,
-    packageApi.reducerPath,
-    salesByScheduleApi.reducerPath,
-    stockSummaryApi.reducerPath,
-    expiryDetailsApi.reducerPath,
-    drugsAndVendorApi.reducerPath,
-    internalConsumptionReportApi.reducerPath,
-    patientReturnApi.reducerPath,
-    criticalStocksApi.reducerPath,
-    pharmacyReportApi.reducerPath,
-    purchaseOrderApi.reducerPath,
-    refundReportsApi.reducerPath,
-    revenueBreakupApi.reducerPath,
-    treatmentTestingApi.reducerPath,
-    'patients',
-    'appointments',
-    'investigation',
-    'procedure',
-    'cryoPreservation',
-    'treatmentCycle',
-  ],
+  whitelist: ['auth'],
 };
 
 const rootReducer = combineReducers({
@@ -230,6 +164,12 @@ const rootReducer = combineReducers({
   [refundReportsApi.reducerPath]: refundReportsApi.reducer,
   [revenueBreakupApi.reducerPath]: revenueBreakupApi.reducer,
   [treatmentTestingApi.reducerPath]: treatmentTestingApi.reducer,
+  [b2cReportsApi.reducerPath]: b2cReportsApi.reducer,
+  [hsnReportsApi.reducerPath]: hsnReportsApi.reducer,
+  [analyticsPatientPaymentsApi.reducerPath]:
+    analyticsPatientPaymentsApi.reducer,
+  [stockValuesApi.reducerPath]: stockValuesApi.reducer,
+  [patientListApi.reducerPath]: patientListApi.reducer,
   patients: patientsReducer,
   appointments: appointmentReducer,
   investigation: investigationReducer,
@@ -313,7 +253,12 @@ export const store = configureStore({
       .concat(purchaseOrderReportApi.middleware)
       .concat(refundReportsApi.middleware)
       .concat(revenueBreakupApi.middleware)
-      .concat(treatmentTestingApi.middleware),
+      .concat(treatmentTestingApi.middleware)
+      .concat(b2cReportsApi.middleware)
+      .concat(hsnReportsApi.middleware)
+      .concat(analyticsPatientPaymentsApi.middleware)
+      .concat(stockValuesApi.middleware)
+      .concat(patientListApi.middleware),
   enhancers(getDefaultEnhancers) {
     return getDefaultEnhancers();
   },

@@ -15,8 +15,10 @@ interface PrintPDFContextProps {
       | 'invoice'
       | 'uploadedFiles'
       | 'POInvoice'
-      | 'POInvoiceProcessed',
+      | 'POInvoiceProcessed'
+      | 'internalConsumption',
     sourceType?: 'patient' | 'pharmacy',
+    key?: string,
   ) => void;
   fetchAndPrintUploadedPDF: (fileUrl: string) => void;
 }
@@ -56,16 +58,23 @@ export const PrintProvider: React.FC<{ children: React.ReactNode }> = ({
       | 'invoice'
       | 'uploadedFiles'
       | 'POInvoice'
-      | 'POInvoiceProcessed' = 'report',
+      | 'POInvoiceProcessed'
+      | 'internalConsumption' = 'report',
     sourceType: 'patient' | 'pharmacy' = 'patient',
+    key?: string,
   ) => {
     let url = '';
     if (type === 'POInvoice') {
       // If type is POInvoice, map to downloadPOInvoice endpoint
       url = `${API_BASE_URL}/pharmacy-dashboard/purchase-order/download/${reportId}`;
     } else if (type === 'POInvoiceProcessed') {
-      // If type is POInvoice, map to downloadPOInvoice endpoint
-      url = `${API_BASE_URL}/pharmacy-dashboard/purchase-order/processed/download/${reportId}`;
+      if (!key) {
+        toast.error('Report key is required for processed invoices');
+        return;
+      }
+      url = `${API_BASE_URL}/pharmacy-dashboard/purchase-order/processed/download/${reportId}?key=${encodeURIComponent(
+        key,
+      )}`;
     } else if (reportId) {
       // Handle regular reportId-based fetching logic
       if (type === 'report' && sourceType === 'patient') {
@@ -74,6 +83,8 @@ export const PrintProvider: React.FC<{ children: React.ReactNode }> = ({
         url = `${API_BASE_URL}/invoices/download/${reportId}`;
       } else if (sourceType === 'pharmacy' && type === 'invoice') {
         url = `${API_BASE_URL}/pharmacy-dashboard/invoice/download/${reportId}`;
+      } else if (sourceType === 'pharmacy' && type === 'internalConsumption') {
+        url = `${API_BASE_URL}/pharmacy-dashboard/internal-consumption/download/${reportId}`;
       } else if (type === 'uploadedFiles') {
         url = `${API_BASE_URL}/files/download/${reportId}`;
       } else {
@@ -108,7 +119,7 @@ export const PrintProvider: React.FC<{ children: React.ReactNode }> = ({
     } catch (error) {
       console.error('Error fetching PDF:', error);
       toast.dismiss('fetch-toast');
-      toast.error('Error fetching PDF');
+      toast.error('Report is being generated. Please try again shortly.');
     }
   };
 

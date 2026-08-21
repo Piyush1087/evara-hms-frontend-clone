@@ -14,7 +14,6 @@ import React from 'react';
 import ReportModalHeader from '../../../../../components/ReportModalHeader/ReportModalHeader';
 import { useDispatch, useSelector } from 'react-redux';
 import { RootState } from '../../../../../app/store';
-import { IDoctor } from '../../../../../types/doctor';
 import { useFormik } from 'formik';
 import _ from 'lodash';
 import { closeEditCryoPreservation } from '../cryoPreservationSlice';
@@ -36,6 +35,7 @@ import { EBuckets, EDocumentTypes } from '../../../../../types/global';
 import FieldAutocomplete from '../../../../../components/FieldAutoComplete/FieldAutoComplete';
 import { DoctorSpeciality } from '../../../../../types/masterDashboard/global';
 import { useGetDoctorsQuery } from '../../../../../services/doctorsApi';
+import FileList from '../../../../../components/FileList/FileList';
 
 const renderSkeletonLoader = () => {
   return (
@@ -80,11 +80,7 @@ const renderSkeletonLoader = () => {
   );
 };
 
-interface TesaProps {
-  doctors: IDoctor[];
-}
-
-const Sperm: React.FC<TesaProps> = () => {
+const Sperm: React.FC = () => {
   const dispatch = useDispatch();
   const { showPromiseToast } = useToast();
 
@@ -830,7 +826,7 @@ const Sperm: React.FC<TesaProps> = () => {
         <Grid container spacing={2} marginBottom={2} pt={3} pl={2}>
           {' '}
           <Typography variant="subtitle1" sx={{ mt: 2, mb: 2, pl: 2 }}>
-            Upload Images & Description
+            Upload Report
           </Typography>
           {/* <Grid container spacing={2} marginBottom={2}> */}
           <Grid item xs={12}>
@@ -843,6 +839,17 @@ const Sperm: React.FC<TesaProps> = () => {
                 bucket={EBuckets.UserReports}
                 documentType={EDocumentTypes.CryoPreservation}
                 user={patient?._id}
+                reportId={openEditDialog.id}
+              />
+            )}
+          </Grid>
+          <Grid item xs={12}>
+            {fileUploadedUrl.length > 0 && (
+              <FileList
+                files={fileUploadedUrl}
+                title="Uploaded Files"
+                bucket={EBuckets.UserReports}
+                documentType={EDocumentTypes.CryoPreservation}
                 reportId={openEditDialog.id}
               />
             )}

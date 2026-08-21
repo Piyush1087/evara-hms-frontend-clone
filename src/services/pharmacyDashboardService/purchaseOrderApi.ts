@@ -89,9 +89,9 @@ export const purchaseOrderApi = createApi({
       EditPurchaseOrderStatusPayload
     >({
       query: purchaseOrderData => ({
-        url: `pharmacy-dashboard/purchase-order/${purchaseOrderData.id}/status`,
-        method: 'PATCH',
-        body: purchaseOrderData,
+        url: `pharmacy-dashboard/purchase-order/${purchaseOrderData.id}/status/${purchaseOrderData.status}`,
+        method: 'PUT',
+        // No body needed - status is in URL
       }),
       invalidatesTags: ['PurchaseOrder', 'Stocks'],
     }),
@@ -149,7 +149,7 @@ export const purchaseOrderApi = createApi({
     >({
       query: purchaseOrderData => ({
         url: `pharmacy-dashboard/purchase-order/${purchaseOrderData.id}/update-partial`,
-        method: 'PATCH',
+        method: 'PUT',
         body: purchaseOrderData,
       }),
       invalidatesTags: ['PurchaseOrder', 'Stocks'],
@@ -163,6 +163,41 @@ export const purchaseOrderApi = createApi({
         method: 'PATCH',
       }),
       invalidatesTags: ['Stocks', 'PurchaseOrder'],
+    }),
+    movePurchaseOrderToAdminApproval: builder.mutation<
+      ApiResponse<IPurchaseOrder>,
+      { id: string; payload: any }
+    >({
+      query: ({ id, payload }) => ({
+        url: `pharmacy-dashboard/purchase-order/${id}/move-to-admin-approval`,
+        method: 'PUT',
+        body: { id, payload },
+      }),
+      invalidatesTags: ['PurchaseOrder'],
+    }),
+    rejectPurchaseOrderByAdmin: builder.mutation<
+      ApiResponse<IPurchaseOrder>,
+      { id: string; isPartial?: boolean }
+    >({
+      query: ({ id, isPartial }) => ({
+        url: `pharmacy-dashboard/purchase-order/${id}/rejected-by-admin`,
+        method: 'PUT',
+        body: {
+          isPartial, // Include the flag in the body
+        },
+      }),
+      invalidatesTags: ['PurchaseOrder'],
+    }),
+    movePartialPurchaseOrderToAdminApproval: builder.mutation<
+      ApiResponse<IPurchaseOrder>,
+      { id: string; payload: any }
+    >({
+      query: ({ id, payload }) => ({
+        url: `pharmacy-dashboard/purchase-order/${id}/move-partial-po-to-admin-approval`,
+        method: 'PUT',
+        body: { id, payload },
+      }),
+      invalidatesTags: ['PurchaseOrder'],
     }),
   }),
 });
@@ -179,4 +214,7 @@ export const {
   useUpdateStockFromPurchaseOrderMutation,
   useUpdatePartialPurchaseOrderMutation,
   useUpdateStockFromPartiallyProcessedPurchaseOrderMutation,
+  useMovePurchaseOrderToAdminApprovalMutation,
+  useRejectPurchaseOrderByAdminMutation,
+  useMovePartialPurchaseOrderToAdminApprovalMutation,
 } = purchaseOrderApi;

@@ -19,6 +19,7 @@ import FileUploadButton from '../../../../components/FileUploadAndPreview/FileUp
 import { EBuckets, EDocumentTypes } from '../../../../types/global';
 import { useSelector } from 'react-redux';
 import { RootState } from '../../../../app/store';
+import FileList from '../../../../components/FileList/FileList';
 
 interface EditPendingProps {
   openModal: boolean;
@@ -34,11 +35,24 @@ const EditPending: React.FC<EditPendingProps> = ({
   const { showPromiseToast } = useToast();
 
   const patient = useSelector((state: RootState) => state.patients.patient);
-  const [fileUploadedUrl, setFileUploadedUrl] = React.useState<string[]>(['']);
+  const { user } = useSelector((state: RootState) => state.auth);
+
+  // const [fileUploadedUrl, setFileUploadedUrl] = React.useState<string[]>(['']);
 
   const { data, isLoading } = useGetBillingByIdQuery(id);
 
   const billing = data?.data;
+
+  console.log('Billing Data', billing);
+
+  const [fileUploadedUrl, setFileUploadedUrl] = React.useState<string[]>([]);
+  React.useEffect(() => {
+    if (billing?.discountFile) {
+      setFileUploadedUrl([billing.discountFile]);
+    } else {
+      setFileUploadedUrl([]);
+    }
+  }, [billing]);
 
   const [updateBilling, { isLoading: isEditing }] = useEditBillingMutation();
 
@@ -88,8 +102,8 @@ const EditPending: React.FC<EditPendingProps> = ({
   });
 
   const calculateDiscountAmount = (percentage: number) => {
-    if (billing?.subTotal) {
-      return Number(billing.subTotal * (percentage / 100)).toFixed(2);
+    if (billing?.amount) {
+      return Number(billing.amount * (percentage / 100)).toFixed(2);
     }
     return 0;
   };
@@ -195,6 +209,17 @@ const EditPending: React.FC<EditPendingProps> = ({
                   reportId={billing?._id || ''}
                 />
               </Grid>
+              <Grid item xs={12}>
+                {fileUploadedUrl.length > 0 && (
+                  <FileList
+                    files={fileUploadedUrl}
+                    title="Uploaded Files"
+                    bucket={EBuckets.UserReports}
+                    documentType={EDocumentTypes.BillingDiscount}
+                    reportId={billing?._id || ''}
+                  />
+                )}
+              </Grid>
               <Grid
                 item
                 xs={12}
@@ -204,7 +229,7 @@ const EditPending: React.FC<EditPendingProps> = ({
                   type="submit"
                   variant="contained"
                   color="primary"
-                  disabled={isEditing}
+                  disabled={isEditing || user?.role === 'doctor'}
                 >
                   Save
                 </Button>

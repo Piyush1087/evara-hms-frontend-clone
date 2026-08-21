@@ -1,4 +1,3 @@
-// AppRoutes.tsx
 import React from 'react';
 import { Navigate, Outlet, Route, Routes } from 'react-router-dom';
 import Layout from '../components/Layout/Layout';
@@ -56,6 +55,7 @@ import RejectedInternalOrder from '../features/PharmacyDashboard/InternalOrders/
 import ProcessInternalOrder from '../features/PharmacyDashboard/InternalOrders/Processed/Processed';
 import DraftInternalOrder from '../features/PharmacyDashboard/InternalOrders/Draft/Draft';
 import InternalOrders from '../features/PharmacyDashboard/InternalOrders/InternalOrders';
+import AdminApproval from '../features/PharmacyDashboard/PurchaseOrder/AdminApproval/AdminApproval';
 
 // import BillingsAdvance from "../features/PatientDashboard/Billings/Advance/BillingsAdvance";
 import BillingsPaid from '../features/PatientDashboard/Billings/Paid/BillingsPaid';
@@ -129,6 +129,13 @@ import AnalyticsTreatmentCycle from '../features/AnalyticsDashboard/Treatments&T
 import AnalyticsServices from '../features/AnalyticsDashboard/Treatments&Testing/Services';
 import AnalyticsPatientPackages from '../features/AnalyticsDashboard/Treatments&Testing/PatientPackages';
 import AnalyticsMasterPackages from '../features/AnalyticsDashboard/Treatments&Testing/MasterPackages';
+import PatientPayments from '../features/AnalyticsDashboard/AnalyticsBillings/PatientPayments';
+import B2CReports from '../features/AnalyticsDashboard/AnalyticsBillings/B2CReports';
+import HSNReports from '../features/AnalyticsDashboard/AnalyticsBillings/HSNReports';
+import StockValues from '../features/AnalyticsDashboard/Pharmacy/StockValues';
+import PatientList from '../features/MasterDashboard/Local/PatientList/PatientList';
+
+const allRoles = Object.values(EUserRole);
 
 interface ProtectedRouteProps {
   allowedRoles: string[];
@@ -158,12 +165,7 @@ const AppRoutes: React.FC = () => (
     <Route element={<Layout />}>
       <Route
         path="/"
-        element={
-          <ProtectedRoute
-            allowedRoles={Object.values(EUserRole)}
-            navigateTo="/login"
-          />
-        }
+        element={<ProtectedRoute allowedRoles={allRoles} navigateTo="/login" />}
       >
         <Route index element={<Home />} />
 
@@ -171,14 +173,7 @@ const AppRoutes: React.FC = () => (
           path="ivf-registration"
           element={
             <ProtectedRoute
-              allowedRoles={[
-                EUserRole.Admin,
-                EUserRole.Doctor,
-                EUserRole.Nurse,
-                EUserRole.Reception,
-                EUserRole.Embryologist,
-                EUserRole.CenterManager,
-              ]}
+              allowedRoles={allRoles}
               navigateTo="/not-authorized"
             />
           }
@@ -207,7 +202,7 @@ const AppRoutes: React.FC = () => (
           path="patients"
           element={
             <ProtectedRoute
-              allowedRoles={Object.values(EUserRole)}
+              allowedRoles={allRoles}
               navigateTo={'/not-authorized'}
             />
           }
@@ -281,25 +276,41 @@ const AppRoutes: React.FC = () => (
             element={<Navigate to={EJourneyTabPaths.Investigations} replace />}
           />
           <Route path={EPatientTabPaths.Report} element={<Report />} />
-          <Route path={EPatientTabPaths.Billings} element={<BillingsTab />}>
-            <Route
-              index
-              element={<Navigate to={EBillingsTabPaths.Estimation} replace />}
-            />
-            <Route
-              path={EBillingsTabPaths.Estimation}
-              element={<BillingsEstimations />}
-            />
-            <Route
-              path={EBillingsTabPaths.Pending}
-              element={<BillingsPending />}
-            />
-            {/* <Route path={EBillingsTabPaths.Advance} element={<BillingsAdvance />} /> */}
-            <Route path={EBillingsTabPaths.Paid} element={<BillingsPaid />} />
-            <Route
-              path={EBillingsTabPaths.Refund}
-              element={<BillingsRefund />}
-            />
+          <Route
+            path={EPatientTabPaths.Billings}
+            element={
+              <ProtectedRoute
+                allowedRoles={[
+                  EUserRole.Admin,
+                  EUserRole.CenterManager,
+                  EUserRole.Billing,
+                  EUserRole.PharmacyManager,
+                  EUserRole.Doctor,
+                ]}
+                navigateTo={'/not-authorized'}
+              />
+            }
+          >
+            <Route element={<BillingsTab />}>
+              <Route
+                index
+                element={<Navigate to={EBillingsTabPaths.Estimation} replace />}
+              />
+              <Route
+                path={EBillingsTabPaths.Estimation}
+                element={<BillingsEstimations />}
+              />
+              <Route
+                path={EBillingsTabPaths.Pending}
+                element={<BillingsPending />}
+              />
+              {/* <Route path={EBillingsTabPaths.Advance} element={<BillingsAdvance />} /> */}
+              <Route path={EBillingsTabPaths.Paid} element={<BillingsPaid />} />
+              <Route
+                path={EBillingsTabPaths.Refund}
+                element={<BillingsRefund />}
+              />
+            </Route>
             {/* <Route path={EBillingsTabPaths.Archieved} element={<BillingsArchived />} /> */}
             {/* <Route path={EBillingsTabPaths.Transactions} element={<BillingsTransactions />} /> */}
           </Route>
@@ -307,19 +318,23 @@ const AppRoutes: React.FC = () => (
           {/* More routes for each tab */}
         </Route>
 
-        <Route path="appointments" element={<Appointment />} />
+        <Route
+          path="appointments"
+          element={
+            <ProtectedRoute
+              allowedRoles={allRoles}
+              navigateTo={'/not-authorized'}
+            />
+          }
+        >
+          <Route index element={<Appointment />} />
+        </Route>
 
         <Route
           path="pharmacy"
           element={
             <ProtectedRoute
-              allowedRoles={[
-                EUserRole.Admin,
-                EUserRole.Billing,
-                EUserRole.Pharmacist,
-                EUserRole.PharmacyManager,
-                EUserRole.CenterManager,
-              ]}
+              allowedRoles={allRoles}
               navigateTo={'/not-authorized'}
             />
           }
@@ -354,6 +369,10 @@ const AppRoutes: React.FC = () => (
               <Route
                 path={EPurchaseOrderTabPaths.Ordered}
                 element={<Ordered />}
+              />
+              <Route
+                path={EPurchaseOrderTabPaths.AdminApproval}
+                element={<AdminApproval />}
               />
               <Route
                 path={EPurchaseOrderTabPaths.PartiallyProcessed}
@@ -393,6 +412,7 @@ const AppRoutes: React.FC = () => (
               element={<InternalConsumption />}
             />
             <Route path="stocks" element={<Stocks />} />
+            <Route path="stock-values" element={<StockValues />} />
             <Route path="invoices" element={<Invoices />} />
 
             <Route path="*" element={<Navigate to="pharmacy" />} />
@@ -439,6 +459,8 @@ const AppRoutes: React.FC = () => (
               />
 
               <Route path="consents" element={<Consents />} />
+              <Route path="patient-list" element={<PatientList />} />
+
               <Route path="cryo-parameters" element={<CryoParameters />} />
               <Route
                 path="consultant-doctors"
@@ -522,6 +544,7 @@ const AppRoutes: React.FC = () => (
             <Route path="billings">
               <Route index element={<Navigate to="patient-billings" />} />
               <Route path="patient-billings" element={<PatientBillings />} />
+              <Route path="patient-payments" element={<PatientPayments />} />
               <Route
                 path="billings-transactions"
                 element={<BillingsTransactions />}
@@ -531,6 +554,8 @@ const AppRoutes: React.FC = () => (
                 path="revenue-breakup-reports"
                 element={<RevenueBreakupReport />}
               />
+              <Route path="b2c-reports" element={<B2CReports />} />
+              <Route path="hsn-reports" element={<HSNReports />} />
             </Route>
 
             <Route path="pharmacy">

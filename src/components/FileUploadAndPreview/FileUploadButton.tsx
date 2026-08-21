@@ -30,6 +30,7 @@ interface FileUploadButtonProps {
   bucket: EBuckets;
   documentType?: EDocumentTypes;
   reportId?: string;
+  showSubmitHint?: boolean;
 }
 
 const FileUploadButton: React.FC<FileUploadButtonProps> = ({
@@ -46,6 +47,7 @@ const FileUploadButton: React.FC<FileUploadButtonProps> = ({
   bucket,
   documentType,
   reportId,
+  showSubmitHint = false,
 }) => {
   const maxFileSizeInBytes = maxFileSizeinMB * 1024 * 1024;
 
@@ -86,6 +88,10 @@ const FileUploadButton: React.FC<FileUploadButtonProps> = ({
     }
   };
 
+  const normalizeName = (name: string) =>
+    // replace spaces and other unsafe chars as needed
+    name.replace(/\s+/g, '_');
+
   const handleUploadClick = async () => {
     if (selectedFiles.length > 0 && user) {
       let toastId = undefined;
@@ -105,6 +111,7 @@ const FileUploadButton: React.FC<FileUploadButtonProps> = ({
         // Loop through each file
         for (let i = 0; i < selectedFiles.length; i++) {
           const file = selectedFiles[i];
+          const safeName = normalizeName(file.name);
 
           // Get the signed URL
           const signedUrlResponse = await getSignedUrl({
@@ -113,7 +120,7 @@ const FileUploadButton: React.FC<FileUploadButtonProps> = ({
             documentType: documentType,
             operation: 'putObject',
             expires: 600,
-            fileName: file.name,
+            fileName: safeName,
             isImage: file.type.startsWith('image/'),
             reportId,
           }).unwrap();
@@ -291,9 +298,16 @@ const FileUploadButton: React.FC<FileUploadButtonProps> = ({
         </Box>
       )}
       {uploadSuccess && (
-        <Typography variant="subtitle1" style={{ color: 'green' }}>
-          Files uploaded successfully!
-        </Typography>
+        <>
+          <Typography variant="subtitle1" style={{ color: 'green' }}>
+            Files uploaded successfully!
+          </Typography>
+          {showSubmitHint && (
+            <Typography variant="subtitle1" style={{ color: 'green' }}>
+              Click on Submit/Update to save the files.
+            </Typography>
+          )}
+        </>
       )}
       {error && (
         <Typography color="error" variant="subtitle2">

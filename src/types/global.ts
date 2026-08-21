@@ -24,6 +24,7 @@ export interface IQueryOptions {
   searchQuery?: string;
   locationQuery?: string;
   dateRange?: { startDate: string | undefined; endDate: string | undefined };
+  allData?: boolean;
 }
 
 export interface IPagination {
@@ -86,6 +87,7 @@ export enum EPurchaseOrderTabPaths {
   Approved = 'approved',
   Rejected = 'rejected',
   Ordered = 'ordered',
+  AdminApproval = 'admin-approval',
   PartiallyProcessed = 'partially-processed',
   Processed = 'processed',
 }

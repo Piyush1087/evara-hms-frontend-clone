@@ -25,9 +25,9 @@ import { useSelector } from 'react-redux';
 import { RootState } from '../../../../../app/store';
 import CustomDatePicker from '../../../../../components/CustomDatePicker/CustomDatePicker';
 import CustomTimePicker from '../../../../../components/CustomDatePicker/CustomTimePicker';
-import FieldAutocomplete from '../../../../../components/FieldAutoComplete/FieldAutoComplete';
 import { DoctorSpeciality } from '../../../../../types/masterDashboard/global';
-import { useGetDoctorsQuery } from '../../../../../services/doctorsApi';
+import DoctorPicker from '../../../../../components/DoctorPicker/DoctorPicker';
+import FileList from '../../../../../components/FileList/FileList';
 
 const steps = ['Day 0', 'Day 1', 'Day 2', 'Day 3', 'Day 4', 'Day 5', 'Day 6'];
 
@@ -164,17 +164,13 @@ const EmbryologyWorksheet: React.FC<EmbryologyWorksheetProps> = ({
   const { closeModal } = useContext(ModalContext);
   const { showPromiseToast } = useToast();
 
-  // Fetch doctors for the doctor selection
-  const { data: doctorData } = useGetDoctorsQuery({});
-  const doctors = doctorData?.data?.records || [];
-
   const [activeStep, setActiveStep] = useState(0);
 
   const patient = useSelector((state: RootState) => state.patients.patient);
 
   const [updateMetric, { isLoading }] = useEditTreatmentCycleMutation();
 
-  const [fileUploadedUrl, setFileUploadedUrl] = React.useState<string[]>(['']);
+  // const [fileUploadedUrl, setFileUploadedUrl] = React.useState<string[]>(['']);
 
   const {
     data: cyclesData,
@@ -208,6 +204,21 @@ const EmbryologyWorksheet: React.FC<EmbryologyWorksheetProps> = ({
   const currentMetric = currentTreatmentCycle?.metrics.find(
     m => m._id === metric._id,
   );
+
+  // console.log("Current Metric:", currentMetric);
+
+  // const [fileUploadedUrl, setFileUploadedUrl] = React.useState<string[]>(['']);
+  const [fileUploadedUrl, setFileUploadedUrl] = React.useState<string[]>(() => {
+    // Initialize with an empty array by default
+    let initialUrl: string[] = [];
+
+    // Check if the file upload URL is present in the investigation details
+    if (currentMetric?.details?.files) {
+      initialUrl = currentMetric.details.files.flat();
+    }
+
+    return initialUrl;
+  });
 
   const getDayMetrics = (day: number): IDayMetrics => {
     const key = `day${day}` as keyof IFormValues;
@@ -663,31 +674,30 @@ const EmbryologyWorksheet: React.FC<EmbryologyWorksheetProps> = ({
           />
         </Grid>
         <Grid item lg={4}>
-          <FieldAutocomplete
-            options={doctors}
-            getOptionLabel={option =>
-              `${option.firstName || ''} ${option.lastName || ''}`
+          <DoctorPicker
+            formState={formik}
+            fieldName={`doctor`}
+            label="Doctor"
+            error={formik.touched.doctor && Boolean(formik.errors.doctor)}
+            helperText={
+              formik.touched.doctor ? formik.errors.doctor : undefined
             }
-            isOptionEqualToValue={(option, value) => option._id === value._id}
-            value={formik.values.doctor}
-            onChange={newValue => {
-              formik.setFieldValue('doctor', newValue);
-            }}
-            label="doctor"
           />
         </Grid>
         <Grid item lg={4}>
-          <FieldAutocomplete
-            options={doctors}
-            getOptionLabel={option =>
-              `${option.firstName || ''} ${option.lastName || ''}`
+          <DoctorPicker
+            formState={formik}
+            fieldName={`assistantDoctor`}
+            label="Assistant Doctor"
+            error={
+              formik.touched.assistantDoctor &&
+              Boolean(formik.errors.assistantDoctor)
             }
-            isOptionEqualToValue={(option, value) => option._id === value._id}
-            value={formik.values.assistantDoctor}
-            onChange={newValue => {
-              formik.setFieldValue('assistantDoctor', newValue);
-            }}
-            label="assistantDoctor"
+            helperText={
+              formik.touched.assistantDoctor
+                ? formik.errors.assistantDoctor
+                : undefined
+            }
           />
         </Grid>
         <Grid item lg={4}>
@@ -699,22 +709,19 @@ const EmbryologyWorksheet: React.FC<EmbryologyWorksheetProps> = ({
             value={formik.values.embryologist}
             onChange={formik.handleChange}
           /> */}
-          <FieldAutocomplete
-            options={doctors}
-            getOptionLabel={option =>
-              `${option.firstName || ''} ${option.lastName || ''}`
-            }
-            filterOptions={(options, _state) => {
-              return options.filter(
-                option => option.speciality === DoctorSpeciality.Embryologist,
-              );
-            }}
-            isOptionEqualToValue={(option, value) => option._id === value._id}
-            value={formik.values.embryologist}
-            onChange={newValue => {
-              formik.setFieldValue('embryologist', newValue); // Ensure 'embryologist' is a string
-            }}
+          <DoctorPicker
+            formState={formik}
+            fieldName={`embryologist`}
             label="Embryologist"
+            error={
+              formik.touched.embryologist && Boolean(formik.errors.embryologist)
+            }
+            helperText={
+              formik.touched.embryologist
+                ? formik.errors.embryologist
+                : undefined
+            }
+            speciality={DoctorSpeciality.Embryologist}
           />
         </Grid>
         <Grid item lg={4}>
@@ -1451,7 +1458,7 @@ const EmbryologyWorksheet: React.FC<EmbryologyWorksheetProps> = ({
 
       <Grid item xs={12}>
         <Typography variant="subtitle1" sx={{ mt: 2, mb: 2 }}>
-          Upload Images & Description
+          Upload Report
         </Typography>
         {/* <Grid container spacing={2} marginBottom={2}> */}
         <Grid item xs={12}>
@@ -1464,6 +1471,17 @@ const EmbryologyWorksheet: React.FC<EmbryologyWorksheetProps> = ({
               bucket={EBuckets.UserReports}
               documentType={EDocumentTypes.TreatmentCycle}
               user={patient?._id}
+              reportId={treatmentCycleId}
+            />
+          )}
+        </Grid>
+        <Grid item xs={12}>
+          {fileUploadedUrl.length > 0 && (
+            <FileList
+              files={fileUploadedUrl}
+              title="Uploaded Files"
+              bucket={EBuckets.UserReports}
+              documentType={EDocumentTypes.TreatmentCycle}
               reportId={treatmentCycleId}
             />
           )}

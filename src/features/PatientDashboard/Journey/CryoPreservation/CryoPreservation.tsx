@@ -19,7 +19,6 @@ import {
 import { useDispatch, useSelector } from 'react-redux';
 import { RootState } from '../../../../app/store';
 import AddCryoPreservation from './AddCryoPreservation';
-import { useGetDoctorsQuery } from '../../../../services/doctorsApi';
 import { useGetMasterCryoPreservationsQuery } from '../../../../services/masterDashboardService/serviceData/masterCryoPreservationApi';
 import { CircularProgress } from '@mui/material';
 import {
@@ -42,6 +41,8 @@ import { usePrint } from '../../../../context/PrintPDFContext';
 import { Visibility } from '@mui/icons-material';
 import ViewReports from '../ViewReports';
 import { useNavigate, useParams } from 'react-router-dom';
+import RoleGuard from '../../../../components/RoleGuard/RoleGuard';
+import { EUserRole } from '../../../../types/masterDashboard/global';
 
 const CryoPreservations: React.FC = () => {
   const dispatch = useDispatch();
@@ -60,14 +61,6 @@ const CryoPreservations: React.FC = () => {
   const [selectedFiles, setSelectedFiles] = useState<string[]>([]);
   const [isViewReportsModalOpen, setIsViewReportsModalOpen] =
     useState<boolean>(false);
-
-  // Get doctors
-  const {
-    data: doctorsData,
-    isLoading: DoctorsLoading,
-    isFetching: DoctorFetching,
-  } = useGetDoctorsQuery({});
-  const doctors = doctorsData?.data?.records || [];
 
   // Get master cryoPreservations
   const {
@@ -119,10 +112,7 @@ const CryoPreservations: React.FC = () => {
     useDeleteCryoPreservationMutation();
 
   const loading =
-    DoctorsLoading ||
-    MastercryoPreservationsLoading ||
-    DoctorFetching ||
-    MastercryoPreservationFetching;
+    MastercryoPreservationsLoading || MastercryoPreservationFetching;
 
   // Get the state of the edit cryoPreservation dialog
   const { editCryoPreservationOpen } = useSelector(
@@ -322,9 +312,9 @@ const CryoPreservations: React.FC = () => {
 
     switch (cryoPreservation?.cryo.cryoPreservation.cryoPreservationType) {
       case ECryoPreservationType.Embryo:
-        return <Embryo doctors={doctors} />;
+        return <Embryo />;
       case ECryoPreservationType.Sperm:
-        return <Tesa doctors={doctors} />;
+        return <Tesa />;
       default:
         return <>Unkown CryoPreservation</>;
     }
@@ -357,16 +347,30 @@ const CryoPreservations: React.FC = () => {
             Remove Filter
           </Button>
         )}
-        <Button
-          startIcon={
-            loading ? <CircularProgress size={16} color="secondary" /> : <Add />
-          }
-          variant="contained"
-          color="primary"
-          onClick={() => setAddcryoPreservationOpen(true)}
+        <RoleGuard
+          allowedRoles={[
+            EUserRole.Doctor,
+            EUserRole.Nurse,
+            EUserRole.Admin,
+            EUserRole.CenterManager,
+            EUserRole.Embryologist,
+          ]}
         >
-          Cryo-Preservation
-        </Button>
+          <Button
+            startIcon={
+              loading ? (
+                <CircularProgress size={16} color="secondary" />
+              ) : (
+                <Add />
+              )
+            }
+            variant="contained"
+            color="primary"
+            onClick={() => setAddcryoPreservationOpen(true)}
+          >
+            Cryo-Preservation
+          </Button>
+        </RoleGuard>
       </Box>
       <CustomDataGrid
         autoHeight={true}
@@ -385,7 +389,6 @@ const CryoPreservations: React.FC = () => {
       {addcryoPreservationOpen && (
         <AddCryoPreservation
           masterCryoPreservations={mastercryoPreservations}
-          doctors={doctors}
           onClose={closeForm}
           open={addcryoPreservationOpen}
         />

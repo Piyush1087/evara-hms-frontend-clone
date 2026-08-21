@@ -19,7 +19,6 @@ import {
 import { useDispatch, useSelector } from 'react-redux';
 import { RootState } from '../../../../app/store';
 import AddProcedure from './AddProcedure';
-import { useGetDoctorsQuery } from '../../../../services/doctorsApi';
 import { useGetMasterProceduresQuery } from '../../../../services/masterDashboardService/serviceData/masterProceduresApi';
 import { CircularProgress } from '@mui/material';
 import {
@@ -41,6 +40,8 @@ import Laparoscopy from './Female/Laproscopy';
 import { Visibility } from '@mui/icons-material';
 import ViewReports from '../ViewReports';
 import { useNavigate, useParams } from 'react-router-dom';
+import { EUserRole } from '../../../../types/masterDashboard/global';
+import RoleGuard from '../../../../components/RoleGuard/RoleGuard';
 
 const Procedures: React.FC = () => {
   const { id, itemId } = useParams<{ id: string; itemId?: string }>();
@@ -59,14 +60,6 @@ const Procedures: React.FC = () => {
   const [selectedFiles, setSelectedFiles] = useState<string[]>([]);
   const [isViewReportsModalOpen, setIsViewReportsModalOpen] =
     useState<boolean>(false);
-
-  // Get doctors
-  const {
-    data: DoctorsData,
-    isLoading: DoctorsLoading,
-    isFetching: DoctorFetching,
-  } = useGetDoctorsQuery({});
-  const doctors = DoctorsData?.data?.records || [];
 
   // Get master procedures
   const {
@@ -117,11 +110,7 @@ const Procedures: React.FC = () => {
   const [deleteProcedure, { isLoading: deletingProcedure }] =
     useDeleteProcedureMutation();
 
-  const loading =
-    DoctorsLoading ||
-    MasterProceduresLoading ||
-    DoctorFetching ||
-    MasterProcedureFetching;
+  const loading = MasterProceduresLoading || MasterProcedureFetching;
 
   // Get the state of the edit procedure dialog
   const { editProcedureOpen } = useSelector(
@@ -310,13 +299,13 @@ const Procedures: React.FC = () => {
 
     switch (procedure?.procedure.procedure.procedureType) {
       case EProcedureType.PGT:
-        return <PGT doctors={doctors} />;
+        return <PGT />;
       case EProcedureType.TESA:
-        return <Tesa doctors={doctors} />;
+        return <Tesa />;
       case EProcedureType.Hysteroscopy:
-        return <Hysteroscopy doctors={doctors} />;
+        return <Hysteroscopy />;
       case EProcedureType.Laparoscopy:
-        return <Laparoscopy doctors={doctors} />;
+        return <Laparoscopy />;
       default:
         return <>Unkown Procedure</>;
     }
@@ -349,16 +338,30 @@ const Procedures: React.FC = () => {
             Remove Filter
           </Button>
         )}
-        <Button
-          startIcon={
-            loading ? <CircularProgress size={16} color="secondary" /> : <Add />
-          }
-          variant="contained"
-          color="primary"
-          onClick={() => setAddProcedureOpen(true)}
+        <RoleGuard
+          allowedRoles={[
+            EUserRole.Doctor,
+            EUserRole.Nurse,
+            EUserRole.Admin,
+            EUserRole.CenterManager,
+            EUserRole.Embryologist,
+          ]}
         >
-          Procedure
-        </Button>
+          <Button
+            startIcon={
+              loading ? (
+                <CircularProgress size={16} color="secondary" />
+              ) : (
+                <Add />
+              )
+            }
+            variant="contained"
+            color="primary"
+            onClick={() => setAddProcedureOpen(true)}
+          >
+            Procedure
+          </Button>
+        </RoleGuard>
       </Box>
       <CustomDataGrid
         autoHeight={true}
@@ -377,7 +380,6 @@ const Procedures: React.FC = () => {
       {addProcedureOpen && (
         <AddProcedure
           masterProcedures={masterProcedures}
-          doctors={doctors}
           onClose={closeForm}
           open={addProcedureOpen}
         />

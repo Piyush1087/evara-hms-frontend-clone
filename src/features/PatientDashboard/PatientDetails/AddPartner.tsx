@@ -18,6 +18,7 @@ import CustomDatePicker from '../../../components/CustomDatePicker/CustomDatePic
 import FileUploadButton from '../../../components/FileUploadAndPreview/FileUploadButton';
 import { EBuckets } from '../../../types/global';
 import FieldAutocomplete from '../../../components/FieldAutoComplete/FieldAutoComplete';
+import FileList from '../../../components/FileList/FileList';
 
 interface IPatientDashboardAddPartnerProps {
   openAddPartnerModal: boolean;
@@ -103,6 +104,8 @@ const PatientDashboardAddPartner: React.FC<
     }
   };
 
+  console.log('File uploaded flag', setFileUploadedUrl);
+
   const formik = useFormik({
     initialValues: {
       //Personal Details
@@ -166,9 +169,11 @@ const PatientDashboardAddPartner: React.FC<
         position={'absolute'}
         top={'50%'}
         left={'50%'}
-        width={'40%'}
+        width={'70%'}
         borderRadius={1}
         boxShadow={5}
+        maxHeight="80vh"
+        overflow="auto"
         px={8}
         py={5}
         bgcolor={'background.paper'}
@@ -488,28 +493,11 @@ const PatientDashboardAddPartner: React.FC<
             </Grid>
           </Grid>
 
-          <Box display={'flex'} justifyContent={'center'} gap={1} mt={2} mb={2}>
-            {/* <Box flex={1}>
-              <FileUploadAndPreview
-                labelName='Identity Document'
-                color='secondary'
-                maxFiles={2}
-                previewDirection='column'
-                buttonStyle={{ width: '200px', justifyContent: 'center' }} // Adjust the width as needed
-              />
-            </Box>
-            <Box flex={1}>
-              <FileUploadAndPreview
-                labelName='Photo'
-                maxFiles={1}
-                color='secondary'
-                previewDirection='column'
-                buttonStyle={{ width: '200px', justifyContent: 'center' }} // Ensure this matches the width above
-              />
-            </Box> */}
-            <Divider sx={{ marginY: 6 }} />
-            {/* Image */}
-            <Typography variant="h6">Image</Typography>
+          <Box mt={2} mb={2}>
+            <Divider sx={{ mb: 2 }} />
+            <Typography variant="h6" sx={{ mb: 2 }}>
+              Profile Photo
+            </Typography>
             <Grid
               container
               rowSpacing={rowSpacing}
@@ -521,17 +509,28 @@ const PatientDashboardAddPartner: React.FC<
                   acceptTypes="image/*"
                   maxFiles={1}
                   maxFileSizeinMB={5}
-                  onUploadFiles={setFileUploadedUrl}
+                  onUploadFiles={urls => {
+                    // Immediately stash the first URL in Formik
+                    formik.setFieldValue('image', urls[0] ?? '');
+                  }}
                   bucket={EBuckets.UserProfiles}
-                  user={generateRandomUserId()}
+                  user={patientId || generateRandomUserId()}
                 />
               </Grid>
+              {formik.values.image && (
+                <Grid item xs={12}>
+                  <FileList
+                    files={[formik.values.image]}
+                    title="Selected Profile Photo"
+                  />
+                </Grid>
+              )}
             </Grid>
           </Box>
 
           <Divider />
 
-          <Box display={'flex'} gap={2} mt={2}>
+          <Box display="flex" gap={2} mt={2}>
             <Button
               variant="outlined"
               sx={{ width: '100px' }}
@@ -541,9 +540,9 @@ const PatientDashboardAddPartner: React.FC<
             </Button>
             <Button
               type="submit"
-              disabled={isLoading}
               variant="contained"
-              sx={{ width: '100px' }}
+              disabled={isLoading || !formik.dirty}
+              sx={{ width: 100 }}
             >
               Save
             </Button>

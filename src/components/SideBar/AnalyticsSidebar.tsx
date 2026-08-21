@@ -60,6 +60,11 @@ const AnalyticsSidebar: React.FC = () => {
         },
         {
           icon: FiberManualRecordIcon,
+          primaryText: 'Patient Payments',
+          path: '/analytics/billings/patient-payments',
+        },
+        {
+          icon: FiberManualRecordIcon,
           primaryText: 'Refund Reports',
           path: '/analytics/billings/refund-reports',
         },
@@ -67,6 +72,16 @@ const AnalyticsSidebar: React.FC = () => {
           icon: FiberManualRecordIcon,
           primaryText: 'Revenue Breakup Reports',
           path: '/analytics/billings/revenue-breakup-reports',
+        },
+        {
+          icon: FiberManualRecordIcon,
+          primaryText: 'B2C Reports',
+          path: '/analytics/billings/b2c-reports',
+        },
+        {
+          icon: FiberManualRecordIcon,
+          primaryText: 'HSN Reports',
+          path: '/analytics/billings/hsn-reports',
         },
         // {
         //   icon: FiberManualRecordIcon,

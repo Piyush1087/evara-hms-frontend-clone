@@ -18,12 +18,15 @@ export const patientsApi = createApi({
       invalidatesTags: ['Patient'],
     }),
     updatePatient: builder.mutation({
-      query: ({ id, ...updateData }) => ({
-        url: `patients/${id}`,
+      query: ({ patientId, ...updateData }) => ({
+        url: `patients/${patientId}`,
         method: 'PUT',
         body: updateData,
       }),
-      invalidatesTags: (_result, _error, { id }) => [{ type: 'Patient', id }],
+      invalidatesTags: (_result, _error, { patientId }) => [
+        { type: 'Patient', id: patientId },
+        'Patient', // Also invalidate the general Patient tag to update patients list
+      ],
     }),
     addPartner: builder.mutation({
       query: ({ partnerData, patientId }) => ({
@@ -56,6 +59,13 @@ export const patientsApi = createApi({
       }),
       invalidatesTags: ['Patient'],
     }),
+    getAllPatients: builder.query<ApiResponse<{ records: IPatient[] }>, void>({
+      query: () => ({
+        url: 'patients/all',
+        method: 'GET',
+      }),
+      providesTags: ['Patient'],
+    }),
   }),
 });
 
@@ -66,4 +76,5 @@ export const {
   useUpdatePatientMutation,
   useGetPatientByIdQuery,
   useDeletePatientMutation,
+  useGetAllPatientsQuery,
 } = patientsApi;

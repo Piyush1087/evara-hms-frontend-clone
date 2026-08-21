@@ -15,9 +15,9 @@ import FileUploadButton from '../../../../../components/FileUploadAndPreview/Fil
 import { EBuckets, EDocumentTypes } from '../../../../../types/global';
 import { useSelector } from 'react-redux';
 import { RootState } from '../../../../../app/store';
-import FieldAutocomplete from '../../../../../components/FieldAutoComplete/FieldAutoComplete';
 import { DoctorSpeciality } from '../../../../../types/masterDashboard/global';
-import { useGetDoctorsQuery } from '../../../../../services/doctorsApi';
+import DoctorPicker from '../../../../../components/DoctorPicker/DoctorPicker';
+import FileList from '../../../../../components/FileList/FileList';
 
 interface IFormValues {
   volume: string;
@@ -72,13 +72,9 @@ const IUIHReport: React.FC<IUIHReportProps> = ({
   const { showPromiseToast } = useToast();
 
   const patient = useSelector((state: RootState) => state.patients.patient);
-  const [fileUploadedUrl, setFileUploadedUrl] = React.useState<string[]>(['']);
+  // const [fileUploadedUrl, setFileUploadedUrl] = React.useState<string[]>(['']);
 
   const [updateReport, { isLoading }] = useEditTreatmentCycleMutation();
-
-  // Fetch doctors for the doctor selection
-  const { data: doctorData } = useGetDoctorsQuery({});
-  const doctors = doctorData?.data?.records || [];
 
   const { data: treatmentCyclesData } = useGetTreatmentCyclesQuery(
     {
@@ -107,6 +103,18 @@ const IUIHReport: React.FC<IUIHReportProps> = ({
   const currentReport = currentTreatmentCycle?.reports.find(
     r => r._id === report._id,
   );
+
+  const [fileUploadedUrl, setFileUploadedUrl] = React.useState<string[]>(() => {
+    // Initialize with an empty array by default
+    let initialUrl: string[] = [];
+
+    // Check if the file upload URL is present in the investigation details
+    if (currentReport?.details?.files) {
+      initialUrl = currentReport.details.files.flat();
+    }
+
+    return initialUrl;
+  });
 
   const handleFormSubmit = async (values: IFormValues) => {
     const options = {
@@ -639,79 +647,71 @@ const IUIHReport: React.FC<IUIHReportProps> = ({
             error={formik.touched.embryologist1 && Boolean(formik.errors.embryologist1)}
             helperText={formik.touched.embryologist1 && formik.errors.embryologist1}
           /> */}
-          <FieldAutocomplete
-            options={doctors}
-            getOptionLabel={option =>
-              `${option.firstName || ''} ${option.lastName || ''}`
-            }
-            filterOptions={(options, _state) => {
-              return options.filter(
-                option => option.speciality === DoctorSpeciality.Embryologist,
-              );
-            }}
-            isOptionEqualToValue={(option, value) => option._id === value._id}
-            value={formik.values.embryologist1}
-            onChange={newValue => {
-              formik.setFieldValue('embryologist1', newValue);
-            }}
+          <DoctorPicker
+            formState={formik}
+            fieldName={`embryologist1`}
             label="Embryologist 1"
+            error={
+              formik.touched.embryologist1 &&
+              Boolean(formik.errors.embryologist1)
+            }
+            helperText={
+              formik.touched.embryologist1
+                ? formik.errors.embryologist1
+                : undefined
+            }
+            speciality={DoctorSpeciality.Embryologist}
           />
         </Grid>
         <Grid item lg={4}>
-          <FieldAutocomplete
-            options={doctors}
-            getOptionLabel={option =>
-              `${option.firstName || ''} ${option.lastName || ''}`
-            }
-            filterOptions={(options, _state) => {
-              return options.filter(
-                option => option.speciality === DoctorSpeciality.Embryologist,
-              );
-            }}
-            isOptionEqualToValue={(option, value) => option._id === value._id}
-            value={formik.values.embryologist2}
-            onChange={newValue => {
-              formik.setFieldValue('embryologist2', newValue);
-            }}
+          <DoctorPicker
+            formState={formik}
+            fieldName={`embryologist2`}
             label="Embryologist 2"
+            error={
+              formik.touched.embryologist2 &&
+              Boolean(formik.errors.embryologist2)
+            }
+            helperText={
+              formik.touched.embryologist2
+                ? formik.errors.embryologist2
+                : undefined
+            }
+            speciality={DoctorSpeciality.Embryologist}
           />
         </Grid>
         <Grid item lg={4}>
-          <FieldAutocomplete
-            options={doctors}
-            getOptionLabel={option =>
-              `${option.firstName || ''} ${option.lastName || ''}`
-            }
-            filterOptions={(options, _state) => {
-              return options.filter(
-                option => option.speciality === DoctorSpeciality.Gynecologist,
-              );
-            }}
-            isOptionEqualToValue={(option, value) => option._id === value._id}
-            value={formik.values.gyneacologist1}
-            onChange={newValue => {
-              formik.setFieldValue('gyneacologist1', newValue);
-            }}
+          <DoctorPicker
+            formState={formik}
+            fieldName={`gyneacologist1`}
             label="Gyneacologist 1"
+            error={
+              formik.touched.gyneacologist1 &&
+              Boolean(formik.errors.gyneacologist1)
+            }
+            helperText={
+              formik.touched.gyneacologist1
+                ? formik.errors.gyneacologist1
+                : undefined
+            }
+            speciality={DoctorSpeciality.Gynecologist}
           />
         </Grid>
         <Grid item lg={4}>
-          <FieldAutocomplete
-            options={doctors}
-            getOptionLabel={option =>
-              `${option.firstName || ''} ${option.lastName || ''}`
-            }
-            filterOptions={(options, _state) => {
-              return options.filter(
-                option => option.speciality === DoctorSpeciality.Gynecologist,
-              );
-            }}
-            isOptionEqualToValue={(option, value) => option._id === value._id}
-            value={formik.values.gyneacologist2}
-            onChange={newValue => {
-              formik.setFieldValue('gyneacologist2', newValue);
-            }}
+          <DoctorPicker
+            formState={formik}
+            fieldName={`gyneacologist2`}
             label="Gyneacologist 2"
+            error={
+              formik.touched.gyneacologist2 &&
+              Boolean(formik.errors.gyneacologist2)
+            }
+            helperText={
+              formik.touched.gyneacologist2
+                ? formik.errors.gyneacologist2
+                : undefined
+            }
+            speciality={DoctorSpeciality.Gynecologist}
           />
         </Grid>
         <Grid item lg={4}>
@@ -757,7 +757,7 @@ const IUIHReport: React.FC<IUIHReportProps> = ({
       </Grid>
       <Grid item xs={12}>
         <Typography variant="subtitle1" sx={{ mt: 2, mb: 2 }}>
-          Upload Images & Description
+          Upload Report
         </Typography>
         {/* <Grid container spacing={2} marginBottom={2}> */}
         <Grid item xs={12}>
@@ -770,6 +770,17 @@ const IUIHReport: React.FC<IUIHReportProps> = ({
               bucket={EBuckets.UserReports}
               documentType={EDocumentTypes.TreatmentCycle}
               user={patient?._id}
+              reportId={treatmentCycleId}
+            />
+          )}
+        </Grid>
+        <Grid item xs={12}>
+          {fileUploadedUrl.length > 0 && (
+            <FileList
+              files={fileUploadedUrl}
+              title="Uploaded Files"
+              bucket={EBuckets.UserReports}
+              documentType={EDocumentTypes.TreatmentCycle}
               reportId={treatmentCycleId}
             />
           )}

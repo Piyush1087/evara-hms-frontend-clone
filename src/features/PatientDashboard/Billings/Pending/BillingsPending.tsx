@@ -5,15 +5,10 @@ import CustomDataGrid from '../../../../components/CustomDataGrid/CustomDataGrid
 import { GridActionsCellItem, GridColDef } from '@mui/x-data-grid';
 
 import { Button, Chip, Skeleton, Tooltip } from '@mui/material';
-import { Delete, DiscountTwoTone, Print } from '@mui/icons-material';
-import {
-  useDeleteBillingMutation,
-  useGetBillingsQuery,
-} from '../../../../services/patientDashboardService/billings/billingApi';
+import { DiscountTwoTone, Print } from '@mui/icons-material';
+import { useGetBillingsQuery } from '../../../../services/patientDashboardService/billings/billingApi';
 import { useSelector } from 'react-redux';
 import { RootState } from '../../../../app/store';
-import { useToast } from '../../../../context/ToastContext';
-import DeleteConfirmationModal from '../../../../components/DeleteConfirmationModal/DeleteConfirmationModal';
 import ProcessPendingModal from './ProcessPendingModal';
 import PrintPending from './PrintPending';
 import EditPending from './EditPending';
@@ -38,9 +33,9 @@ const BillingsPending: React.FC = () => {
     setPageSize(newPageSize);
   };
 
-  const { showPromiseToast } = useToast();
-
   const { patient } = useSelector((state: RootState) => state.patients);
+
+  const { user } = useSelector((state: RootState) => state.auth);
 
   const { data, isLoading, isFetching } = useGetBillingsQuery(
     {
@@ -66,30 +61,32 @@ const BillingsPending: React.FC = () => {
   const patientBillingsPagination = data?.data?.pagination;
   const patientBillingsLoading = isLoading || isFetching;
 
-  console.log('Pending Billing Data', patientBillingsPending);
+  // console.log('patientBillingsPending', patientBillingsPending);
+  // console.log('patientBillingsSummary', patientBillingSummary);
+
   const getRowId = (row: RowType) => row._id;
 
-  // Delete investigation
-  const [deletePendingBillings, { isLoading: isDeleteLoading }] =
-    useDeleteBillingMutation();
+  // // Delete investigation
+  // const [deletePendingBillings, { isLoading: isDeleteLoading }] =
+  //   useDeleteBillingMutation();
 
-  const handleDelete = async () => {
-    const id = selectedRow.id;
-    const promise = deletePendingBillings(id).unwrap();
+  // const handleDelete = async () => {
+  //   const id = selectedRow.id;
+  //   const promise = deletePendingBillings(id).unwrap();
 
-    showPromiseToast(promise, {
-      loading: 'Deleting Bill...',
-      success: () => 'Bill deleted successfully',
-      error: () => 'Error deleting Bill',
-    });
+  //   showPromiseToast(promise, {
+  //     loading: 'Deleting Bill...',
+  //     success: () => 'Bill deleted successfully',
+  //     error: () => 'Error deleting Bill',
+  //   });
 
-    try {
-      await promise;
-    } catch (error) {
-      console.error('Error deleting bill', error);
-    }
-    closeDeleteModal();
-  };
+  //   try {
+  //     await promise;
+  //   } catch (error) {
+  //     console.error('Error deleting bill', error);
+  //   }
+  //   // closeDeleteModal();
+  // };
 
   const columnsConfig: GridColDef[] = [
     {
@@ -117,9 +114,39 @@ const BillingsPending: React.FC = () => {
       flex: 1,
     },
     {
+      field: 'billAmount',
+      headerName: 'Bill Amount',
+      flex: 1,
+      valueGetter: params => {
+        const items = params.row?.items || [];
+        const billAmount = items.reduce((sum: number, item: any) => {
+          const mrp = Number(item?.mrpPerUnit || 0);
+          const qty = Number(item?.quantity || 0);
+          const taxRate = Number(item?.taxRate || 0); // e.g., 8 or 12
+
+          const baseAmount = mrp * qty;
+          const tax = (baseAmount * taxRate) / 100;
+
+          return sum + baseAmount + tax;
+        }, 0);
+        return billAmount;
+      },
+      valueFormatter: params => formatToIndianCurrencyFormat(params.value),
+    },
+
+    {
       field: 'amount',
       headerName: 'Amount',
       flex: 1,
+      valueGetter: params => {
+        const items = params.row?.items || [];
+        const total = items.reduce((sum: number, item: any) => {
+          const mrp = Number(item?.mrpPerUnit || 0);
+          const qty = Number(item?.quantity || 0);
+          return sum + mrp * qty;
+        }, 0);
+        return total;
+      },
       valueFormatter: params => formatToIndianCurrencyFormat(params.value),
     },
     {
@@ -129,18 +156,51 @@ const BillingsPending: React.FC = () => {
       valueFormatter: params =>
         params.value ? formatToIndianCurrencyFormat(params.value) : 'NA',
     },
-    {
-      field: 'subTotal',
-      headerName: 'Total',
-      flex: 1,
-      valueGetter: params => formatToIndianCurrencyFormat(params.value),
-    },
+    // {
+    //   field: 'subTotal',
+    //   headerName: 'Total',
+    //   flex: 1,
+    //   valueGetter: params => {
+    //     const items = params.row?.items || [];
+    //     const tax = Number(params.row?.tax || 0);
+
+    //     const calculatedAmount = items.reduce((sum: number, item: any) => {
+    //       const mrp = Number(item?.mrpPerUnit || 0);
+    //       const qty = Number(item?.quantity || 0);
+    //       return sum + mrp * qty;
+    //     }, 0);
+
+    //     return calculatedAmount + tax;
+    //   },
+    //   valueFormatter: params => formatToIndianCurrencyFormat(params.value),
+    // },
     {
       field: 'discount',
       headerName: 'Discount',
       flex: 1,
       valueFormatter: params => formatToIndianCurrencyFormat(params.value),
     },
+    {
+      field: 'netPayable',
+      headerName: 'Net Payable',
+      flex: 1,
+      valueGetter: params => {
+        const items = params.row?.items || [];
+        const tax = Number(params.row?.tax || 0);
+        const discount = Number(params.row?.discount || 0);
+
+        const calculatedAmount = items.reduce((sum: number, item: any) => {
+          const mrp = Number(item?.mrpPerUnit || 0);
+          const qty = Number(item?.quantity || 0);
+          return sum + mrp * qty;
+        }, 0);
+
+        const total = calculatedAmount + tax;
+        return total - discount;
+      },
+      valueFormatter: params => formatToIndianCurrencyFormat(params.value),
+    },
+
     {
       field: 'totalPaid',
       headerName: 'Paid',
@@ -169,11 +229,11 @@ const BillingsPending: React.FC = () => {
                 onClick={() => openEditModal(row)}
               />
             </Tooltip>,
-            <GridActionsCellItem
-              icon={<Delete />}
-              label="Delete"
-              onClick={() => openDeleteModal(row)}
-            />,
+            // <GridActionsCellItem
+            //   icon={<Delete />}
+            //   label="Delete"
+            //   onClick={() => openDeleteModal(row)}
+            // />,
           ];
         }
         return [
@@ -190,11 +250,11 @@ const BillingsPending: React.FC = () => {
               onClick={() => openEditModal(row)}
             />
           </Tooltip>,
-          <GridActionsCellItem
-            icon={<Delete />}
-            label="Delete"
-            onClick={() => openDeleteModal(row)}
-          />,
+          // <GridActionsCellItem
+          //   icon={<Delete />}
+          //   label="Delete"
+          //   onClick={() => openDeleteModal(row)}
+          // />,
         ];
       },
     },
@@ -205,7 +265,7 @@ const BillingsPending: React.FC = () => {
 
   const [isProcessModalOpen, setIsProcessModalOpen] = useState<boolean>(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState<boolean>(false);
-  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState<boolean>(false);
+  // const [isDeleteModalOpen, setIsDeleteModalOpen] = useState<boolean>(false);
   const [isPrintModalOpen, setIsPrintModalOpen] = useState<boolean>(false);
 
   // Process Modal
@@ -227,14 +287,14 @@ const BillingsPending: React.FC = () => {
   };
 
   // Delete Modal
-  const openDeleteModal = (row: any) => {
-    setSelectedRow(row);
-    setIsDeleteModalOpen(true);
-  };
-  const closeDeleteModal = () => {
-    setSelectedRow(undefined);
-    setIsDeleteModalOpen(false);
-  };
+  // const openDeleteModal = (row: any) => {
+  //   setSelectedRow(row);
+  //   setIsDeleteModalOpen(true);
+  // };
+  // const closeDeleteModal = () => {
+  //   setSelectedRow(undefined);
+  //   setIsDeleteModalOpen(false);
+  // };
 
   // const openPrintModal = (row: any) => {
   //   setSelectedRow(row);
@@ -268,7 +328,7 @@ const BillingsPending: React.FC = () => {
         >
           <Chip
             label={
-              'Amount: ' +
+              'Bill Amount: ' +
               formatToIndianCurrencyFormat(patientBillingSummary.amount)
             }
             color="primary"
@@ -322,7 +382,9 @@ const BillingsPending: React.FC = () => {
         <Button
           variant="contained"
           color="primary"
-          disabled={checkedRows.length === 0}
+          disabled={
+            checkedRows.length === 0 || !!(user && user.role === 'doctor')
+          }
           onClick={openProcessModal}
         >
           Pay
@@ -353,7 +415,7 @@ const BillingsPending: React.FC = () => {
         />
       )}
 
-      {isDeleteModalOpen && (
+      {/* {isDeleteModalOpen && (
         <DeleteConfirmationModal
           text={`${selectedRow?.billingId}`}
           open={isDeleteModalOpen}
@@ -361,7 +423,7 @@ const BillingsPending: React.FC = () => {
           onConfirm={handleDelete}
           loading={isDeleteLoading}
         />
-      )}
+      )} */}
     </Box>
   );
 };

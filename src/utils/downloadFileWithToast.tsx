@@ -1,6 +1,6 @@
 import axios from 'axios';
 import { toast } from 'react-toastify';
-import { API_BASE_URL } from './apiConfig';
+import { API_BASE_URL, API_BASE_URL2 } from './apiConfig';
 import { store } from '../app/store';
 
 interface DownloadFileOptions {
@@ -10,6 +10,7 @@ interface DownloadFileOptions {
   successMessage?: string;
   errorMessage?: string;
   startMessage?: string;
+  useMasterApi?: boolean;
 }
 
 export const downloadFileWithToast = async ({
@@ -17,12 +18,13 @@ export const downloadFileWithToast = async ({
   params = '',
   fileName = 'download.csv',
   successMessage = 'Download successful!',
-  errorMessage = 'Download failed.',
+  errorMessage = 'File is being prepared, please try again later.',
   startMessage = 'Preparing download...',
+  useMasterApi = false, // ← default to false
 }: DownloadFileOptions) => {
   toast.info(startMessage, { autoClose: 2000 });
 
-  const baseUrl = API_BASE_URL;
+  const baseUrl = useMasterApi ? API_BASE_URL : API_BASE_URL2;
   const url = `${baseUrl}/${endpoint}?${params}`;
 
   try {
@@ -39,10 +41,10 @@ export const downloadFileWithToast = async ({
       headers,
       responseType: 'blob',
     });
+    console.log('Response Data:', response.data);
 
-    const blob = new Blob([response.data], {
-      type: response.headers['content-type'] || 'text/csv',
-    });
+    const blob = new Blob([response.data], { type: 'text/csv;charset=utf-8;' });
+
     const downloadUrl = window.URL.createObjectURL(blob);
 
     const link = document.createElement('a');

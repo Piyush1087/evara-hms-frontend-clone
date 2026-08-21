@@ -15,8 +15,8 @@ import {
 } from '../../../../types/pharmacyDashboard/master';
 import { useToast } from '../../../../context/ToastContext';
 import {
-  useEditPurchaseOrderMutation,
   useGetPurchaseOrderByIdQuery,
+  useMovePurchaseOrderToAdminApprovalMutation,
 } from '../../../../services/pharmacyDashboardService/purchaseOrderApi';
 import { FormikErrors, FormikTouched, useFormik } from 'formik';
 import Delete from '@mui/icons-material/Delete';
@@ -26,6 +26,8 @@ import _ from 'lodash';
 import FileUploadButton from '../../../../components/FileUploadAndPreview/FileUploadButton';
 import { EBuckets, EDocumentTypes } from '../../../../types/global';
 import { ContentCopy } from '@mui/icons-material';
+import { useGetBatchesForStocksQuery } from '../../../../services/pharmacyDashboardService/stocksApi';
+import FileList from '../../../../components/FileList/FileList';
 
 interface EditPurchaseOrderDraftProps {
   openModal: boolean;
@@ -170,8 +172,8 @@ const EditPurchaseOrderDraft: React.FC<EditPurchaseOrderDraftProps> = ({
 
   console.log('Ordered PO data', purchaseOrderData);
 
-  const [editPurchaseOrder, { isLoading: isEditingLoading }] =
-    useEditPurchaseOrderMutation();
+  const [moveToAdminApproval, { isLoading: isEditingLoading }] =
+    useMovePurchaseOrderToAdminApprovalMutation();
 
   const [fileUploadedUrl, setFileUploadedUrl] = React.useState<string[]>(() => {
     let initialUrl: string[] = [];
@@ -180,6 +182,14 @@ const EditPurchaseOrderDraft: React.FC<EditPurchaseOrderDraftProps> = ({
     }
     return initialUrl;
   });
+
+  const {
+    data: stocksData,
+    isLoading: isStocksLoading,
+    isFetching: isStocksFetching,
+  } = useGetBatchesForStocksQuery();
+
+  const stocksLoading = isStocksLoading || isStocksFetching;
 
   const initialValues: FormValues = {
     order_date: purchaseOrder?.date || null,
@@ -281,57 +291,39 @@ const EditPurchaseOrderDraft: React.FC<EditPurchaseOrderDraftProps> = ({
   };
 
   const formSubmit = async (values: FormValues) => {
-    const payload = {
-      id: id,
-      date: purchaseOrder?.date,
-      vendor: purchaseOrder?.vendor?._id,
-      invoiceNumber: values.invoiceNumber,
-      request: {
+    const newpayload = {
+      id,
+      payload: {
+        order_date: values.order_date,
+        vendor: values.vendor?._id, // Assuming `vendor` is an object with `_id`
         items: values.items.map(item => ({
-          item: item.item?._id,
+          item: item.item?._id, // Assuming `item` is an object with `_id`
+          packsRequired: item.packsRequired,
           packSize: item.packSize,
-          quantity: (item.packSize ?? 0) * (item.noOfPacks ?? 0), // Handle null values
-          mrp: item.mrp,
-          mrpPerPack: Number(item.mrpPerPack) || 0, // Convert to number
-          buyPrice: Number(item.buyPrice) || 0, // Convert to number
-          tax: item.tax,
-          freeQuantity: item.freeQuantity, // Ensure freeQuantity is included
-          noOfPacks: item.noOfPacks, // Ensure noOfPacks is included
-          packsRequired: item.packsRequired, // Include packsRequired here
-          discount: item.discount,
-        })),
-        subTotal: values.subTotal,
-        tax: values.tax,
-
-        otherCharges: values.otherCharges,
-        netAmount: Math.round(values.netAmount ?? 0),
-      },
-      response: {
-        items: values.items.map(item => ({
-          item: item.item?._id,
+          noOfPacks: item.noOfPacks,
           batchNo: item.batchNo,
           expiryDate: item.expiryDate,
-          packSize: item.packSize,
-          quantity: (item.packSize ?? 0) * (item.noOfPacks ?? 0), // Handle null values
           mrp: item.mrp,
-          mrpPerPack: Number(item.mrpPerPack) || 0, // Convert to number
-          buyPrice: Number(item.buyPrice) || 0, // Convert to number
+          mrpPerPack: item.mrpPerPack,
+          buyPrice: item.buyPrice,
           tax: item.tax,
-          freeQuantity: item.freeQuantity, // Ensure freeQuantity is included
-          noOfPacks: item.noOfPacks, // Ensure noOfPacks is included
-          packsRequired: item.packsRequired, // Include packsRequired here
+          totalCost: item.totalCost,
+          freeQuantity: item.freeQuantity,
+          quantity: item.quantity,
           discount: item.discount,
         })),
         subTotal: values.subTotal,
         tax: values.tax,
-
         otherCharges: values.otherCharges,
         netAmount: values.netAmount,
-        invoice: fileUploadedUrl,
+        invoiceNumber: values.invoiceNumber,
+        files: fileUploadedUrl, // Attach uploaded file URLs
       },
     };
 
-    const editPromise = editPurchaseOrder(payload).unwrap();
+    console.log('Payload being sent:', newpayload); // Log the payload for debugging
+
+    const editPromise = moveToAdminApproval(newpayload).unwrap();
     showPromiseToast(editPromise, {
       loading: 'Creating Invoice',
       success: msg => msg || 'Invoice Created Successfully',
@@ -382,6 +374,13 @@ const EditPurchaseOrderDraft: React.FC<EditPurchaseOrderDraftProps> = ({
     updateCalculations();
   };
 
+  const [currentBatchNumbers, setCurrentBatchNumbers] = React.useState<
+    Record<string, string[]>
+  >({});
+  const [batchWarnings, setBatchWarnings] = React.useState<
+    Record<number, string>
+  >({});
+
   const handleValueChange = (
     index: number,
     field: keyof IItem,
@@ -422,6 +421,46 @@ const EditPurchaseOrderDraft: React.FC<EditPurchaseOrderDraftProps> = ({
       currentItem.taxAmount = taxAmount; // New field to store calculated tax
     }
 
+    // Handle item change to update batch numbers
+    if (field === 'item') {
+      const selectedDrugItemId = numericValue?._id;
+      const selectedDrugItem = stocksData?.data?.find(
+        stock => stock.itemId === selectedDrugItemId,
+      );
+
+      // Update current batch numbers and reset batch number for the item
+      setCurrentBatchNumbers(prev => ({
+        ...prev,
+        [selectedDrugItemId]: selectedDrugItem?.batchNumbers || [],
+      }));
+      currentItem.batchNo = null; // Reset batch number
+      setBatchWarnings(prevWarnings => {
+        const updatedWarnings = { ...prevWarnings };
+        delete updatedWarnings[index]; // Clear any warnings for the current item
+        return updatedWarnings;
+      });
+    }
+
+    // Validate batch number if the field is 'batchNo'
+    if (field === 'batchNo') {
+      const batchNumbersForItem = currentItem.item?._id
+        ? currentBatchNumbers[currentItem.item._id] || []
+        : [];
+      if (batchNumbersForItem.includes(numericValue)) {
+        setBatchWarnings(prev => ({
+          ...prev,
+          [index]:
+            'This batch number is already in use for the selected item, new price and expiry will be applied to all items in batch',
+        }));
+      } else {
+        setBatchWarnings(prev => {
+          const updatedWarnings = { ...prev };
+          delete updatedWarnings[index]; // Clear warning if batch number is valid
+          return updatedWarnings;
+        });
+      }
+    }
+
     newItems[index] = currentItem;
     formik.setFieldValue('items', newItems);
     updateCalculations(); // Trigger recalculations
@@ -452,8 +491,18 @@ const EditPurchaseOrderDraft: React.FC<EditPurchaseOrderDraftProps> = ({
   }, [formik.values.items, formik.values.otherCharges, formik.setFieldValue]);
 
   useEffect(() => {
-    updateCalculations(); // Ensure calculations are updated when items change
-  }, [updateCalculations]);
+    // Initialize batch numbers for all items when stocksData changes
+    if (stocksData?.data) {
+      const batchMap: Record<string, string[]> = {};
+      stocksData.data.forEach(stock => {
+        batchMap[stock.itemId] = stock.batchNumbers;
+      });
+      setCurrentBatchNumbers(batchMap);
+    }
+
+    // Ensure calculations are updated when items change
+    updateCalculations();
+  }, [stocksData, updateCalculations]);
 
   const getFieldErrorAndTouched = useCallback(
     (
@@ -521,7 +570,7 @@ const EditPurchaseOrderDraft: React.FC<EditPurchaseOrderDraftProps> = ({
           Edit Purchase Order
         </Typography>
 
-        {purchaseOrderLoading ? (
+        {purchaseOrderLoading || stocksLoading ? (
           renderSkeleton()
         ) : (
           <Box
@@ -777,9 +826,17 @@ const EditPurchaseOrderDraft: React.FC<EditPurchaseOrderDraftProps> = ({
                           label="Batch No"
                           name={`items[${index}].batchNo`}
                           value={formik.values.items[index].batchNo || ''}
-                          error={batchNoError}
-                          helperText={batchNoError ? batchNoErrorMessage : ''}
-                          onChange={formik.handleChange}
+                          error={!!batchWarnings[index] || batchNoError}
+                          helperText={
+                            batchWarnings[index]
+                              ? batchWarnings[index] // Show the batch warning if present
+                              : batchNoError
+                                ? batchNoErrorMessage // Show validation error if present
+                                : ''
+                          }
+                          onChange={e =>
+                            handleValueChange(index, 'batchNo', e.target.value)
+                          }
                         />
                       </Grid>
                       <Grid item flex={2}>
@@ -951,6 +1008,16 @@ const EditPurchaseOrderDraft: React.FC<EditPurchaseOrderDraftProps> = ({
                     user={id}
                   />
                 </Grid>
+                <Grid item xs={12}>
+                  {fileUploadedUrl.length > 0 && (
+                    <FileList
+                      files={fileUploadedUrl}
+                      title="Uploaded Files"
+                      bucket={EBuckets.PharmacyInvoices}
+                      documentType={EDocumentTypes.Invoice}
+                    />
+                  )}
+                </Grid>
               </Grid>
               <Box
                 display={'flex'}
@@ -972,7 +1039,7 @@ const EditPurchaseOrderDraft: React.FC<EditPurchaseOrderDraftProps> = ({
                   }
                   sx={{ width: 'fit-content' }}
                 >
-                  Update Pharmacy Stock
+                  Move To Admin Approval
                 </Button>
                 <Button
                   variant="contained"

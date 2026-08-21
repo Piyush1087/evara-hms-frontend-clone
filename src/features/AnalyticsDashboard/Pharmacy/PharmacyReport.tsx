@@ -1,26 +1,16 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState } from 'react';
 import ContentSection from '../../../components/ContentSection/ContentSection';
-import { Box, TextField } from '@mui/material';
+import { Box } from '@mui/material';
 import CustomDataGrid from '../../../components/CustomDataGrid/CustomDataGrid';
 import { GridColDef } from '@mui/x-data-grid';
 import _ from 'lodash';
 import { formatToIndianCurrencyFormat } from '../../../utils/formatToIndianCurrencyFormat';
-import { IPatientPharmacy } from '../../../types/patientDashboard/patientPharmacy';
 import CustomeDateRangePicker from '../../../components/CustomDateRangePicker/CustomDateRangePicker';
 import { useGetPharmacyReportQuery } from '../../../services/analyticsDashboardService/pharmacy/PharmacyReportApi';
-
-interface IAggregatedPatientPharmacy extends IPatientPharmacy {
-  patientDetails?: {
-    fullName?: string;
-  };
-}
 
 const PharmacyReport: React.FC = () => {
   const [page, setPage] = useState<number>(1);
   const [pageSize, setPageSize] = useState<number>(25);
-  const [searchDrugName, setSearchDrugName] = useState<string>('');
-  const [searchPatientID, setSearchPatientID] = useState<string>('');
-  const [searchFullName, setSearchFullName] = useState<string>('');
 
   const [startDate, setStartDate] = useState<Date | null>(null); // For start date
   const [endDate, setEndDate] = useState<Date | null>(null); // For end date
@@ -44,11 +34,17 @@ const PharmacyReport: React.FC = () => {
         saleStartDate: startDateUTC || undefined, // Use the converted UTC date
         saleEndDate: endDateUTC || undefined, // Use the converted UTC date
       },
+      page: pageSize === -1 ? undefined : page, // If "All" is selected, remove page parameter
+      limit: pageSize === -1 ? undefined : pageSize, // If "All" is selected, remove limit parameter
+
+      paginate: pageSize !== -1, // Set pagination to false if "All" is selected
     });
 
   const allPharmacy = pharmacyData?.data?.records || [];
+  const totalRows =
+    pharmacyData?.data?.pagination?.totalDocs || allPharmacy.length;
 
-  console.log('All Pharmacy data', allPharmacy);
+  console.log('All Pharmacy data', pharmacyData);
 
   const handlePageChange = (newPage: number) => {
     setPage(newPage);
@@ -57,39 +53,6 @@ const PharmacyReport: React.FC = () => {
   const handlePageSizeChange = (newPageSize: number) => {
     setPageSize(newPageSize);
   };
-
-  const handleSearchDrugNameChange = (
-    event: React.ChangeEvent<HTMLInputElement>,
-  ) => {
-    setSearchDrugName(event.target.value);
-  };
-
-  const handleSearchPatientIDChange = (
-    event: React.ChangeEvent<HTMLInputElement>,
-  ) => {
-    setSearchPatientID(event.target.value);
-  };
-
-  const handleSearchFullNameChange = (
-    event: React.ChangeEvent<HTMLInputElement>,
-  ) => {
-    setSearchFullName(event.target.value);
-  };
-
-  // Filter data based on search input
-  const filteredPharmacy = useMemo(() => {
-    return allPharmacy.filter((record: IAggregatedPatientPharmacy) => {
-      const drugName = record.item?.stock?.item?.name?.toLowerCase() || '';
-      const patientID = record.patient?.toLowerCase() || '';
-      const fullName = record.patientDetails?.fullName?.toLowerCase() || '';
-
-      return (
-        drugName.includes(searchDrugName.toLowerCase()) &&
-        patientID.includes(searchPatientID.toLowerCase()) &&
-        fullName.includes(searchFullName.toLowerCase())
-      );
-    });
-  }, [allPharmacy, searchDrugName, searchPatientID, searchFullName]);
 
   // Define columns configuration for the DataGrid
   const columnsConfig: GridColDef[] = [
@@ -134,9 +97,40 @@ const PharmacyReport: React.FC = () => {
       field: 'createdAt',
       headerName: 'Total Sales Value',
       flex: 1,
+      valueGetter: params => {
+        return (
+          formatToIndianCurrencyFormat(params.row.totalItemPrice || 0) || 'N/A'
+        );
+      },
+    },
+    {
+      field: 'expiryDate',
+      headerName: 'Expiry Date',
+      flex: 1,
       valueGetter: params =>
-        formatToIndianCurrencyFormat(params.row.item.stock.sellPrice || 0) ||
-        'N/A',
+        params.row.item?.details?.[0]?.expiryDate
+          ? new Date(params.row.item.details[0].expiryDate).toLocaleDateString(
+              'en-GB',
+              {
+                day: '2-digit',
+                month: '2-digit',
+                year: 'numeric',
+              },
+            )
+          : 'N/A',
+    },
+    {
+      field: 'hsnCode',
+      headerName: 'HSN Code',
+      flex: 1,
+      valueGetter: params => params.row.item?.stock?.item?.hsnCode || 'N/A',
+    },
+    {
+      field: 'batchNumber',
+      headerName: 'Batch Number',
+      flex: 1,
+      valueGetter: params =>
+        params.row.item?.details?.[0]?.batchNumber || 'N/A',
     },
   ];
 
@@ -144,38 +138,16 @@ const PharmacyReport: React.FC = () => {
     <ContentSection title="Pharmacy Reports">
       <Box display="flex" justifyContent="flex-end" gap={2} mb={2}>
         <CustomeDateRangePicker onChange={handleDateChange} />
-
-        <TextField
-          label="Filter by Drug Name"
-          size="small"
-          variant="outlined"
-          onChange={handleSearchDrugNameChange}
-          placeholder="Enter drug name"
-        />
-        <TextField
-          label="Filter by Patient ID"
-          size="small"
-          variant="outlined"
-          onChange={handleSearchPatientIDChange}
-          placeholder="Enter patient ID"
-        />
-        <TextField
-          label="Filter by Patient Name"
-          size="small"
-          variant="outlined"
-          onChange={handleSearchFullNameChange}
-          placeholder="Enter full name"
-        />
       </Box>
 
       <Box mt={2} flex={'1 1 auto'}>
         <CustomDataGrid
           autoHeight={false}
           columns={columnsConfig}
-          rows={filteredPharmacy} // Use filtered data here
+          rows={allPharmacy} // Use filtered data here
           page={page}
           pageSize={pageSize}
-          totalRows={filteredPharmacy.length}
+          totalRows={totalRows}
           loading={pharmacyLoading}
           sx={{ height: '100%' }}
           enablePagination={true}

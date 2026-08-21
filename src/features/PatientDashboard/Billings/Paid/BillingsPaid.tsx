@@ -59,6 +59,9 @@ const BillingsPaid: React.FC = () => {
   const patientBillingsLoading = isLoading || isFetching;
 
   const getRowId = (row: RowType) => row._id;
+  console.log('patientBillingsPaid', patientBillingsPaid);
+
+  console.log('patientBillingsSummary', patientBillingSummary);
 
   const [selectedRow, setSelectedRow] = useState<any | undefined>();
   const [isEditModalOpen, setIsEditModalOpen] = useState<boolean>(false);
@@ -108,11 +111,42 @@ const BillingsPaid: React.FC = () => {
       flex: 1,
     },
     {
+      field: 'billAmount',
+      headerName: 'Bill Amount',
+      flex: 1,
+      valueGetter: params => {
+        const items = params.row?.items || [];
+        const billAmount = items.reduce((sum: number, item: any) => {
+          const mrp = Number(item?.mrpPerUnit || 0);
+          const qty = Number(item?.quantity || 0);
+          const taxRate = Number(item?.taxRate || 0); // e.g., 8 or 12
+
+          const baseAmount = mrp * qty;
+          const tax = (baseAmount * taxRate) / 100;
+
+          return sum + baseAmount + tax;
+        }, 0);
+        return billAmount;
+      },
+      valueFormatter: params => formatToIndianCurrencyFormat(params.value),
+    },
+
+    {
       field: 'amount',
       headerName: 'Amount',
       flex: 1,
+      valueGetter: params => {
+        const items = params.row?.items || [];
+        const total = items.reduce((sum: number, item: any) => {
+          const mrp = Number(item?.mrpPerUnit || 0);
+          const qty = Number(item?.quantity || 0);
+          return sum + mrp * qty;
+        }, 0);
+        return total;
+      },
       valueFormatter: params => formatToIndianCurrencyFormat(params.value),
     },
+
     {
       field: 'tax',
       headerName: 'Tax',
@@ -120,11 +154,43 @@ const BillingsPaid: React.FC = () => {
       valueFormatter: params =>
         params.value ? formatToIndianCurrencyFormat(params.value) : 'NA',
     },
+    // {
+    //   field: 'subTotal',
+    //   headerName: 'Total',
+    //   flex: 1,
+    //   valueGetter: params => {
+    //     const items = params.row?.items || [];
+    //     const tax = Number(params.row?.tax || 0);
+
+    //     const calculatedAmount = items.reduce((sum: number, item: any) => {
+    //       const mrp = Number(item?.mrpPerUnit || 0);
+    //       const qty = Number(item?.quantity || 0);
+    //       return sum + mrp * qty;
+    //     }, 0);
+
+    //     return calculatedAmount + tax;
+    //   },
+    //   valueFormatter: params => formatToIndianCurrencyFormat(params.value),
+    // },
     {
-      field: 'subTotal',
-      headerName: 'Total',
+      field: 'netPayable',
+      headerName: 'Net Payable',
       flex: 1,
-      valueGetter: params => formatToIndianCurrencyFormat(params.value),
+      valueGetter: params => {
+        const items = params.row?.items || [];
+        const tax = Number(params.row?.tax || 0);
+        const discount = Number(params.row?.discount || 0);
+
+        const calculatedAmount = items.reduce((sum: number, item: any) => {
+          const mrp = Number(item?.mrpPerUnit || 0);
+          const qty = Number(item?.quantity || 0);
+          return sum + mrp * qty;
+        }, 0);
+
+        const total = calculatedAmount + tax;
+        return total - discount;
+      },
+      valueFormatter: params => formatToIndianCurrencyFormat(params.value),
     },
     {
       field: 'discount',
@@ -142,6 +208,11 @@ const BillingsPaid: React.FC = () => {
       field: 'totalDues',
       headerName: 'Due',
       flex: 1,
+      valueGetter: params => {
+        const due = params.row.totalDues || 0;
+        const discount = params.row.discount || 0;
+        return due < 0 ? due - discount : 0;
+      },
       valueFormatter: params => formatToIndianCurrencyFormat(params.value),
     },
     {
@@ -200,7 +271,7 @@ const BillingsPaid: React.FC = () => {
         >
           <Chip
             label={
-              'Amount: ' +
+              'Bill Amount: ' +
               formatToIndianCurrencyFormat(patientBillingSummary.amount)
             }
             color="primary"

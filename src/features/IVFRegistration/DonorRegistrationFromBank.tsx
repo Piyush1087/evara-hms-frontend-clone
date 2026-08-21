@@ -18,6 +18,7 @@ import FieldAutocomplete from '../../components/FieldAutoComplete/FieldAutoCompl
 import { useGetReferralDoctorsQuery } from '../../services/masterDashboardService/local/referralDoctorApi';
 import { useGetPatientIdTypesQuery } from '../../services/masterDashboardService/local/patientIdTypeApi';
 import { useGetPatientSourcesQuery } from '../../services/masterDashboardService/local/patientSourceApi';
+import FileList from '../../components/FileList/FileList';
 
 const columnSpacing = 2;
 const rowSpacing = 2;
@@ -35,7 +36,7 @@ const DonorRegistrationFromBank: React.FC = () => {
   // const [_selectedImage, setSelectedImage] = useState<File | null>(null);
   const [addDonor, { isLoading }] = useAddDonorMutation();
 
-  const [fileUploadedUrl, setFileUploadedUrl] = React.useState<string[]>(['']);
+  const [fileUploadedUrl, setFileUploadedUrl] = React.useState<string[]>([]);
 
   //import referral doctors
   const {
@@ -172,7 +173,6 @@ const DonorRegistrationFromBank: React.FC = () => {
       idProofNumber: '',
       idProofIssuedCountry: '',
       ABHANumber: '',
-      interpreter: false,
       isPatientDeceased: false,
       isDonor: false,
       hiv: '',
@@ -470,10 +470,16 @@ const DonorRegistrationFromBank: React.FC = () => {
           <TextField
             fullWidth
             id="register-mobile-id"
-            label="mobile"
-            name="Mobile"
+            label="Mobile"
+            name="mobile"
             value={formik.values.mobile}
-            onChange={formik.handleChange}
+            type="number"
+            onChange={event => {
+              const value = event.target.value;
+              if (value.length <= 10) {
+                formik.setFieldValue('mobile', value);
+              }
+            }}
             error={formik.touched.mobile && Boolean(formik.errors.mobile)}
             helperText={formik.touched.mobile && formik.errors.mobile}
           />
@@ -485,7 +491,13 @@ const DonorRegistrationFromBank: React.FC = () => {
             label="Alernative Mobile"
             name="alernativeMobile"
             value={formik.values.alernativeMobile}
-            onChange={formik.handleChange}
+            type="number"
+            onChange={event => {
+              const value = event.target.value;
+              if (value.length <= 10) {
+                formik.setFieldValue('alernativeMobile', value);
+              }
+            }}
             error={
               formik.touched.alernativeMobile &&
               Boolean(formik.errors.alernativeMobile)
@@ -493,7 +505,6 @@ const DonorRegistrationFromBank: React.FC = () => {
             helperText={
               formik.touched.alernativeMobile && formik.errors.alernativeMobile
             }
-            inputProps={{ maxLength: 10 }}
           />
         </Grid>
         <Grid item xs={12} sm={6} md={4}>
@@ -580,10 +591,16 @@ const DonorRegistrationFromBank: React.FC = () => {
                 fullWidth
                 id="register-dependentMobile-id"
                 label="Dependent Mobile"
+                name="dependentMobile"
                 placeholder="Dependent Mobile"
-                inputMode="numeric"
                 value={formik.values.dependentMobile}
-                onChange={formik.handleChange}
+                type="number" // Keep numeric keyboard for better UX
+                onChange={event => {
+                  const value = event.target.value;
+                  if (value.length <= 10) {
+                    formik.setFieldValue('dependentMobile', value);
+                  }
+                }}
                 error={
                   formik.touched.dependentMobile &&
                   Boolean(formik.errors.dependentMobile)
@@ -592,7 +609,6 @@ const DonorRegistrationFromBank: React.FC = () => {
                   formik.touched.dependentMobile &&
                   formik.errors.dependentMobile
                 }
-                inputProps={{ maxLength: 10 }}
               />
             </Grid>
             <Grid item xs={12} sm={6} md={3}>
@@ -701,10 +717,11 @@ const DonorRegistrationFromBank: React.FC = () => {
             inputMode="numeric"
             placeholder="Pincode"
             value={formik.values.pincode}
-            onChange={e => {
-              const { value } = e.target;
-              if (/^\d*$/.test(value)) {
-                formik.handleChange(e);
+            type="number"
+            onChange={event => {
+              const value = event.target.value;
+              if (value.length <= 6) {
+                formik.setFieldValue('pincode', value);
               }
             }}
             error={formik.touched.pincode && Boolean(formik.errors.pincode)}
@@ -786,7 +803,13 @@ const DonorRegistrationFromBank: React.FC = () => {
             label="ABHA Number"
             placeholder="ABHA Number"
             value={formik.values.ABHANumber}
-            onChange={formik.handleChange}
+            type="number"
+            onChange={event => {
+              const value = event.target.value;
+              if (value.length <= 14) {
+                formik.setFieldValue('ABHANumber', value);
+              }
+            }}
             error={
               formik.touched.ABHANumber && Boolean(formik.errors.ABHANumber)
             }
@@ -822,7 +845,7 @@ const DonorRegistrationFromBank: React.FC = () => {
             fullWidth
             id="height"
             name="height"
-            label="height"
+            label="Height"
             placeholder="Height"
             value={formik.values.height}
             onChange={formik.handleChange}
@@ -1226,7 +1249,7 @@ const DonorRegistrationFromBank: React.FC = () => {
       </Grid>
       <Divider sx={{ marginY: 6 }} />
       {/* Image */}
-      <Typography variant="h6">Image</Typography>
+      <Typography variant="h6">Profile Photo</Typography>
       <Grid
         container
         rowSpacing={rowSpacing}
@@ -1242,6 +1265,11 @@ const DonorRegistrationFromBank: React.FC = () => {
             bucket={EBuckets.UserProfiles}
             user={generateRandomUserId()}
           />
+        </Grid>
+        <Grid item xs={12}>
+          {fileUploadedUrl.length > 0 && (
+            <FileList files={fileUploadedUrl} title="Uploaded Files" />
+          )}
         </Grid>
         <Grid item xs={12} sm={6} md={10}>
           <TextField
